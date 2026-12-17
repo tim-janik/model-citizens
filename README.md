@@ -1,0 +1,66 @@
+# Model Citizens
+
+A small town that runs across several screens. One machine is the server, the others open its web page.
+
+## Start the server (X220, Artix)
+
+    sudo pacman -S nodejs
+    cd model-citizens
+    node server.js
+
+It prints the addresses to open. Nothing else needs installing. Options: `--port 4040`, `--host 0.0.0.0`,
+`--hold 45` (seconds that a machine which drops out keeps its place).
+
+## Join with a browser (about 2 GB or more)
+
+Open `http://SERVER:4040/`, pick a position, a drawing style and the screen size, then "Move in".
+Position 0 is the server, minus is left of it, plus is right of it. The row can be as long as you like.
+
+To start without the form:
+
+    chromium --kiosk "http://SERVER:4040/?pos=-1&look=2&name=X61&inch=12.1"
+
+| look | style | try it on |
+|---|---|---|
+| 0 | Chunky, 16 colours | anything |
+| 1 | 16-bit console | anything |
+| 2 | Fine pixels | X61, X200 |
+| 3 | Smooth 2D | X200, X220 |
+| 4 | 3D | X220 and newer; switches to style 3 by itself if there is no 3D |
+
+More: `&bld=messe` (station, blink, hack, rocket, court, square, hut) picks the building, `&fps=15` slows it down.
+F2 shows frames per second.
+
+## Join without a browser (32-bit machines, 1 GB or much less)
+
+The server draws the picture, a tiny program puts the dots on the Linux console. No desktop needed.
+
+    wget http://SERVER:4040/tiny/tinytown-i386
+    chmod +x tinytown-i386
+    ./tinytown-i386 SERVER -p -3 -s 0 -n S10 -i 10.2
+    ./tinytown-i386 SERVER -p -2 -s 1 -n T41p -i 14.1
+
+Run it on a text console (Ctrl+Alt+F2). Your user has to be in the group "video":
+`sudo usermod -aG video $USER`, then log in again. `-s` is the style (0, 1 or 2). Esc quits.
+To build it yourself: `gcc -O2 -o tinytown tiny/tinytown.c`
+
+## Keys, on any machine
+
+D rubber ducks, T a talk starts, L the rocket house takes off, J everybody jumps, S snowstorm.
+Letters and digits also light up in the windows of the tower. A click drops one duck.
+
+## What happens when a machine goes away
+
+Cable pulled: people queue at the edge for 45 seconds, then the row closes up.
+Page closed: the row closes up at once. A machine that comes back at the same position gets its building back.
+The first screen always has the mountain on its left, the last one on its right.
+
+## Keep it at home
+
+There is no password. Anyone who can reach the port can join, and press D. Don't open it to the internet.
+
+## Files
+
+`server.js` row of machines, people, train. `web/sim.js` motion shared by server and screens. `web/art.js` all 2D drawing.
+`web/art3d.js` 3D. `web/client.js` the page. `tiny/` the route for old machines.
+`web/three.min.js` is three.js r160 (MIT licence, (c) three.js authors).
