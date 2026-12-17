@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model Citizens</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f6be3b'/%3E%3Cpath d='M5 3h6v3H5z' fill='%23d6402b'/%3E%3Cpath d='M5 6h6v3H5z' fill='%23f1b48a'/%3E%3Cpath d='M4 9h8v4H4z' fill='%232f7fae'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0}
+html{background:#f6be3b;color:#2a1704;font:18px/1.45 "Trebuchet MS","DejaVu Sans",Verdana,sans-serif}
+[hidden]{display:none!important}
+#pre{display:block;width:100%;height:min(42vh,390px);object-fit:cover;object-position:0 100%;background:#63569a;image-rendering:pixelated}
+#pre.soft{image-rendering:auto}
+main{max-width:1080px;margin:0 auto;padding:26px 22px 60px;display:grid;gap:30px}
+h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:900;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.2;margin-bottom:12px}
+p{max-width:62ch}
+fieldset{border:0;padding:0;min-width:0}
+legend{font-size:24px;font-weight:700;line-height:1.2;margin-bottom:12px;padding:0}
+.slots{display:flex;flex-wrap:wrap;gap:8px}
+.slots label,.looks label{position:relative;cursor:pointer;display:block}
+.slots input,.looks input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.slots span{display:grid;place-content:center;justify-items:center;min-width:104px;height:86px;padding:0 10px;background:#fff3d0;border:3px solid #fff3d0;border-radius:8px 8px 3px 3px;box-shadow:0 7px 0 #b06f12}
+.slots b{font-size:26px;line-height:1.1}.slots small{font-size:15px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slots .taken span{background:#2a2f52;border-color:#2a2f52;color:#fff;cursor:not-allowed}
+.looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.looks span{display:grid;justify-items:center;gap:6px;background:#8fa0dc;border:3px solid #8fa0dc;border-radius:8px;padding:10px 8px 12px;text-align:center;color:#141a40}
+.looks canvas,.looks img{width:104px;height:116px;image-rendering:pixelated}.looks small{font-size:15px;line-height:1.3}
+input:checked+span{border-color:#b3261a;outline:3px solid #b3261a;outline-offset:1px}
+input:focus-visible+span,button:focus-visible,select:focus-visible,.f input:focus-visible{outline:4px solid #141a40;outline-offset:3px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.f label{display:grid;gap:5px;font-weight:700}
+.f input,.f select{font:inherit;height:50px;padding:0 12px;border:3px solid #2a1704;border-radius:6px;background:#fffaf0;color:#2a1704;width:100%}
+.f small{font-weight:400;font-size:15px}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:8px}
+#go{font-size:26px;padding:14px 34px;background:#b3261a;color:#fff;box-shadow:0 7px 0 #6d120a;justify-self:start}
+#go:active{transform:translateY(5px);box-shadow:0 2px 0 #6d120a}
+.link{font-size:16px}.link code{display:block;margin-top:6px;padding:10px 12px;background:#2a1704;color:#ffe9b0;border-radius:6px;overflow-wrap:anywhere;user-select:all}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 22px;list-style:none;padding:0}
+kbd{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;margin-right:8px;background:#fffaf0;border-radius:5px;box-shadow:0 3px 0 #b06f12;font:inherit;font-weight:700}
+#err{font-weight:700;color:#8a1209}
+#stage{position:fixed;inset:0;background:#0d0d13;overflow:hidden}
+#town{position:absolute;left:0;bottom:0;image-rendering:pixelated;touch-action:none}#town.soft{image-rendering:auto}
+#nolink{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:rgba(13,13,19,.86);color:#b9b6e6;font-size:22px}#nolink b{font-size:44px;color:#fff}
+#bar{position:absolute;right:14px;top:14px;display:flex;gap:10px;transition:opacity .25s}#bar.off{opacity:0;pointer-events:none}
+#bar button{padding:10px 16px;background:#fff3d0;color:#2a1704;box-shadow:0 4px 0 #b06f12}
+#stage.idle{cursor:none}
+#fps{position:absolute;left:10px;top:10px;padding:4px 9px;background:#0d0d13;color:#fff;font:16px monospace}
+</style>
+</head>
+<body>
+<div id="setup">
+<canvas id="pre" class="soft" width="640" height="300" role="img" aria-label="Preview of this screen's part of the town"></canvas>
+<main>
+<div><h1>Model Citizens</h1>
+<p style="margin-top:14px">This screen becomes one part of a small town. Say where it stands, pick how it should draw, and the people and the train will come by.</p></div>
+<form id="form" style="display:grid;gap:30px">
+<fieldset><legend>Where does this screen stand?</legend><div class="slots" id="slots"></div><p style="margin-top:16px;font-size:16px">0 is the server. Minus is to its left, plus is to its right.</p></fieldset>
+<fieldset><legend>How should it draw?</legend><div class="looks" id="looks"></div></fieldset>
+<div class="f">
+<label>Name of this machine<input id="name" maxlength="18" autocomplete="off" placeholder="X61"><small>Shows up on the station's departure board.</small></label>
+<label>Screen size in inches<input id="inch" type="number" min="5" max="90" step="0.1" value="12.5"><small>So people are equally tall on every screen.</small></label>
+<label>Building<select id="bld"><option value="">Let the town decide</option></select><small>Wide screens get more than one.</small></label>
+</div>
+<button id="go">Move in</button><p id="err" hidden></p>
+</form>
+<div class="link"><h2>Start without this page</h2><p>Open this address and the screen joins by itself, for example with <b>chromium --kiosk</b>:</p><code id="url"></code></div>
+<div><h2>Keys while the town runs</h2><ul class="keys"><li><kbd>D</kbd>it rains rubber ducks</li><li><kbd>T</kbd>a talk starts, everybody runs</li><li><kbd>L</kbd>the rocket house takes off</li><li><kbd>J</kbd>everybody jumps</li><li><kbd>S</kbd>snowstorm</li><li><kbd>A–9</kbd>lights up in the tower windows</li><li><kbd>Click</kbd>drops one duck</li><li><kbd>F2</kbd>frames per second</li></ul></div>
+</main></div>
+<div id="stage" hidden><canvas id="town" role="img" aria-label="The town"></canvas><div id="nolink" hidden><b>NO LINK</b>The server isn't answering. Trying again.</div><div id="fps" hidden></div><div id="bar" class="off"><button id="full" type="button">Full screen</button><button id="back" type="button">Settings</button></div></div>
+<script src="sim.js"></script><script src="art.js"></script><script src="client.js"></script>
+</body>
+</html>
