@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Model Citizens server. No packages needed: node server.js [--port 4040] [--host 0.0.0.0]
+'use strict';
+const http=require('http'),fs=require('fs'),path=require('path'),os=require('os');
+const SIM=require('./web/sim.js'),ART=require('./web/art.js');
+const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i>0?process.argv[i+1]:d};
+const PORT=+arg('port',4040),HOST=arg('host','0.0.0.0');
+const GAP=34,HOLD=+arg('hold',45); // mm between two screens; seconds a dropped-out machine keeps its place
+const EPOCH=Date.now(),now=()=>(Date.now()-EPOCH)/1000,R=Math.random,pick=a=>a[Math.floor(R()*a.length)];
+const num=(v,lo,hi,d)=>{v=parseFloat(v);return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
+
+// ---------- the row of machines
+const M=new Map(); // id -> machine
+let W={epoch:EPOCH,tz:-new Date().getTimezoneOffset(),v:0,L:0,ms:[],train:[],ws:[],evs:[]};
+const row=()=>[...M.values()].sort((a,b)=>a.pos-b.pos||a.since-b.since);
+function freePos(want,id){const used=new Set([...M.values()].filter(m=>m.id!==id).map(m=>m.pos));if(!used.has(want))return want;const d=want<0?-1:1;for(let i=1;i<60;i++){if(!used.has(want+d*i))return want+d*i;if(!used.has(want-d*i))return want-d*i}return want}
+function layout(){const old=W.ms,list=row();let x=0;const used=new Set(list.map(m=>m.want).filter(k=>ART.BLD[k]));
+ const ms=list.map((m,i)=>{const o={id:m.id,name:m.name,pos:m.pos,look:m.look,w:m.w,h:m.h,x0:x,first:i===0,last:list.length>1&&i===list.length-1,lost:!!m.lost};x+=m.w+GAP;
+  const l=o.first?70:0,r=o.last?70:0,room=m.w-l-r,n=Math.max(1,Math.min(5,Math.floor((room+30)/225)));
+  // keep what the machine already shows, so a neighbour joining doesn't change it
+  let ks=(m.blds||[]).filter(k=>ART.BLD[k]);if(ART.BLD[m.want])ks=[m.want,...ks.filter(k=>k!==m.want)];ks=ks.slice(0,n);while(ks.length<n){const free=ART.ORDER.filter(k=>!used.has(k)&&!ks.includes(k)&&!list.some(q=>q!==m&&(q.blds||[]).includes(k))),k=free.find(k=>ART.BLD[k].w<=room/n+12)||free.sort((a,b)=>ART.BLD[a].w-ART.BLD[b].w)[0]||ART.ORDER[(i*3+ks.length)%ART.ORDER.length];ks.push(k);used.add(k)}m.blds=ks;
+  const slot=room/n;o.blds=ks.map((k,j)=>{let c=l+slot*(j+.5);const half=ART.BLD[k].w/2;if(n===1&&half*2>room)c=l&&!r?Math.min(l-12+half,m.w-half*.62):r&&!l?Math.max(m.w-r+12-half,half*.62):c;return{k,x:Math.round(c)}});return o});
+ const L=Math.max(0,x-GAP);
+ const shift=X=>{ // carry a world position over into the new layout
+  if(!old.length)return X;const a=old.find(o=>X<o.x0+o.w+GAP/2)||old[old.length-1],b=ms.find(o=>o.id===a.id);if(b)return b.x0+(X-a.x0);
+  const i=old.indexOf(a);for(let d=1;d<old.length;d++)for(const j of[i-d,i+d]){const n=old[j]&&ms.find(o=>o.id===old[j].id);if(n)return j<i?n.x0+n.w-30-R()*60:n.x0+30+R()*60}return Math.min(L/2,X)};
+ const t=now(),nose=SIM.trainAt(W.train,t);
+ for(const w of W.ws){const cur=SIM.walkAt(w,t),nx=shift(cur);w.x=nx;w.t=t;w.v=0;w.e=t;if(w.m!=='hid')w.m='idle';w.until=t+.05+R()*.6}
+ if(nose!==null){const v=SIM.trainV(W.train,t),d=shift(Math.min(nose,W.L))-Math.min(nose,W.L),past=W.train.filter(s=>s.t<=t).map(s=>({...s,x:s.x+d}));planTrain(past,t,nose+d,Math.max(v,0),ms,L)}
+ W.ms=ms;W.L=L;W.v++;people();return shift}
+
+// ---------- train: comes out of the left mountain, stops at stations, leaves through the right one
+const VT=96,ACC=58;
+function planTrain(past,t,x,v,ms,L){const P=past.slice(-8);let T=t,X=x,V=v;const go=(a,d)=>{if(d<=0)return;P.push({t:T,x:X,v:V,a});X+=V*d+.5*a*d*d;V+=a*d;T+=d};
+ const brake=VT*VT/(2*ACC),stops=[];for(const m of ms)if(!m.lost)for(const b of m.blds)if(ART.BLD[b.k].stop)stops.push(m.x0+b.x+128);
+ for(const s of stops.sort((a,b)=>a-b)){if(s-X<brake+Math.max(0,(VT*VT-V*V)/(2*ACC)))continue;go(ACC,(VT-V)/ACC);go(0,(s-brake-X)/VT);V=VT;go(-ACC,VT/ACC);V=0;go(0,5.5)}
+ go(ACC,(VT-V)/ACC);go(0,(L+330-X)/VT);P.push({t:T,x:X,v:0,a:0,end:1});W.train=P;nextTrain=T+4+R()*5;W.trainV=(W.trainV||0)+1}
+let nextTrain=3;
+
+// ---------- people
+const SPEED=c=>[46,52,44,50,56,48,38,50,47,58,52,45,48,50,44,50,46,47,49][c]||47;
+function people(){const n=M.size?Math.min(ART.ALL.length,Math.round(4+W.L/130)):0,have=new Set(W.ws.map(w=>w.c));
+ const order=[0,5,2,3,1,10,8,6,4,7,9,17,18,11,13,12,14,15,16];for(const c of order){if(W.ws.length>=n)break;if(have.has(c))continue;const t=now();
+  W.ws.push(W.ws.length<5&&W.v<2?{c,f:+(R()*4-2).toFixed(1),x:R()*W.L,t,v:0,e:t,m:'idle',d:R()<.5?1:-1,until:t+R()*1.5}:{c,f:+(R()*4-2).toFixed(1),x:R()<.5?-14:W.L+14,t,v:0,e:t,m:'hid',d:1,until:t+1+R()*6})}
+ while(W.ws.length>n)W.ws.pop()}
+const blocks=()=>W.ms.filter(m=>m.lost).map(m=>[m.x0-GAP/2,m.x0+m.w+GAP/2]);
+function walkTo(w,X,m,sp){const t=now(),x=SIM.walkAt(w,t),dx=X-x;w.x=x;w.t=t;if(Math.abs(dx)<.5){w.v=0;w.e=t;w.m=m;return}w.d=dx>0?1:-1;w.v=w.d*(sp||SPEED(w.c));w.e=t+Math.abs(dx)/Math.abs(w.v);w.m=m;w.until=w.e}
+function stand(w,s,m='idle'){const t=now();w.x=SIM.walkAt(w,t);w.t=w.e=t;w.v=0;w.m=m;w.until=t+s}
+let talk=null;
+function decide(w,t,bl){
+ if(w.m==='hid'){w.d=w.x<W.L/2?1:-1;w.x=w.d>0?-14:W.L+14;w.t=w.e=t;const b=bl.find(([a,b])=>w.x>a-1&&w.x<b+1||(w.d>0?a<20:b>W.L-20));if(b){w.until=t+3;return}walkTo(w,w.x+w.d*(80+R()*260),'walk');return}
+ const x=SIM.walkAt(w,t),inside=bl.find(([a,b])=>x>a&&x<b);if(inside){if(w.m!=='stuck'){stand(w,1e6,'stuck')}return}
+ if(talk&&t<talk.end){if(w.m!=='run'&&w.m!=='party'){const X=talk.x+(R()-.5)*170;if(!bl.some(([a,b])=>(a-x)*(a-X)<0))walkTo(w,Math.max(20,Math.min(W.L-20,X)),'run',112+R()*30);else stand(w,2)}else stand(w,talk.end-t+R()*2,'party');return}
+ if(x<0||x>W.L){w.m='hid';w.x=x<0?W.L+14:-14;w.t=w.e=t;w.v=0;w.until=t+2.5+R()*6;return}
+ if(w.m==='walk'&&R()<.24){stand(w,1.5+R()*4);return}
+ if(w.m!=='walk'&&w.m!=='q'&&R()<.3)w.d=-w.d;
+ let X=x+w.d*(90+R()*420);if(X<24)X=-14;if(X>W.L-24)X=W.L+14;
+ const b=bl.find(([a,b])=>w.d>0?a>=x-2&&a<X:b<=x+2&&b>X);
+ if(b){const edge=w.d>0?b[0]-GAP/2:b[1]+GAP/2,q=W.ws.filter(o=>o!==w&&(o.m==='q'||o.m==='toq')&&o.d===w.d&&Math.abs((o.m==='q'?o.x:o.X)-edge)<260),n=q.length;if(n>5){w.d=-w.d;walkTo(w,x+w.d*(60+R()*200),'walk');return}w.q=n;w.X=edge-w.d*(13+n*19);walkTo(w,w.X,'toq');if(w.v===0)stand(w,1e6,'q');return}
+ walkTo(w,X,'walk')}
+function tick(){const t=now();let dirty=false;
+ for(const m of M.values()){if(!m.lost&&t-m.seen>7)drop(m,'no answer');if(m.gone&&t>m.gone){M.delete(m.id);log(`${m.name} left`);layout();send();return}if(m.lost&&t-m.lost>HOLD){M.delete(m.id);log(`${m.name} was away for ${HOLD} s, closing the gap`);layout();send();return}}
+ if(W.ms.length){const bl=blocks();
+  for(const w of W.ws){if((w.m==='q'||w.m==='stuck')&&!(w.m==='q'?bl.length:bl.some(([a,b])=>w.x>a&&w.x<b))){w.until=t+(w.q||0)*.35;w.m='idle2'}if(w.m==='toq'&&t>=w.e){stand(w,1e6,'q');dirty=true;continue}
+   if(w.m==='run'&&t>=w.e&&talk){stand(w,Math.max(.5,talk.end-t+R()*2),'party');dirty=true;continue}
+   if(t>=w.until&&(t>=w.e||w.m==='hid')){decide(w,t,bl);dirty=true}}
+  if(talk&&t>talk.end+3)talk=null;
+  if(t>nextTrain&&SIM.trainAt(W.train,t)===null){planTrain([],t,-6,VT,W.ms,W.L);dirty=true}}
+ const n=W.evs.length;W.evs=W.evs.filter(e=>t<e.t+30);if(dirty||n!==W.evs.length)send()}
+setInterval(tick,100);
+
+// ---------- things people can do from any keyboard
+const EV=(k,o={})=>{W.evs.push({k,t:now()+.15,...o});if(W.evs.length>40)W.evs.shift()};
+function key(id,k,x,y){const m=W.ms.find(m=>m.id===id);if(!m)return;k=String(k||'').toLowerCase();const t=now();
+ if(k==='click'){EV('duck',{n:1,x:m.x0+num(x,0,m.w,m.w/2),y:num(y,-20,900,90),seed:Math.floor(R()*9e4)});return send()}
+ if(k==='d')EV('duck',{n:34,x:m.x0+6,w:m.w-12,seed:Math.floor(R()*9e4)});
+ else if(k==='j')EV('jump');else if(k==='s')EV('storm');
+ else if(k==='l'){if(!W.evs.some(e=>e.k==='launch'&&t<e.t+24))EV('launch')}
+ else if(k==='t'&&!talk){const h=W.ms.flatMap(q=>q.lost?[]:q.blds.filter(b=>ART.BLD[b.k].hall).map(b=>q.x0+b.x))[0]??(m.x0+m.w/2);talk={x:h,end:t+13+W.L/240};for(const w of W.ws)if(w.m!=='hid'&&w.m!=='stuck'){stand(w,R()*.7)}}
+ if(/^[a-z0-9!?]$/.test(k)){const l=W.evs.filter(e=>e.k==='type').pop();EV('type',{s:((l&&t<l.t+4?l.s:'')+k.toUpperCase()).slice(-12)})}
+ send()}
+
+// ---------- connections
+const log=s=>console.log(new Date().toTimeString().slice(0,8)+'  '+s);
+const pub=()=>'data: '+JSON.stringify({now:now(),W})+'\n\n';
+function send(){const s=pub();for(const m of M.values())if(m.res&&!m.lost)m.res.write(s)}
+function drop(m,why){if(m.lost)return;m.lost=now();{const r=m.res;m.res=null;if(r)try{r.end()}catch{}}log(`${m.name} dropped out (${why}); people queue for up to ${HOLD} s`);const t=now();W.ms.forEach(q=>{if(q.id===m.id)q.lost=true});const bl=blocks();for(const w of W.ws){const x=SIM.walkAt(w,t);if(w.m==='hid')continue;if(bl.some(([a,b])=>x>a&&x<b))stand(w,1e6,'stuck');else if(w.v)stand(w,R()*.5)}W.v++;send()}
+function join(q,res){const id=String(q.get('id')||'').replace(/[^\w-]/g,'').slice(0,40);if(!id)return null;let m=M.get(id);const t=now(),inch=num(q.get('inch'),5,90,12.5),pw=num(q.get('w'),64,16000,1366),ph=num(q.get('h'),64,16000,768),mm=inch*25.4/Math.hypot(pw,ph);
+ // a machine that was rebooted or reloaded takes its old place back
+ if(!m){const P=Math.round(num(q.get('pos'),-99,99,0)),o=[...M.values()].find(o=>o.pos===P&&(o.gone||o.lost));if(o){M.delete(o.id);W.ms.forEach(x=>{if(x.id===o.id)x.id=id});q.set('keep',o.blds)}}
+ const back=!!m,was=m&&JSON.stringify([m.pos,m.w,m.h,m.want,m.look,m.name,m.lost]);if(!m){if(M.size>=40)return null;m={id,since:t,blds:q.get('keep')?q.get('keep').split(','):[]};M.set(id,m)}if(m.res&&m.res!==res)try{m.res.end()}catch{}
+ m.name=(q.get('name')||'').replace(/[\x00-\x1f<>&"]/g,'').trim().slice(0,18)||'Screen';m.pos=freePos(Math.round(num(q.get('pos'),-99,99,0)),id);m.look=Math.round(num(q.get('look'),0,4,3));m.w=Math.round(pw*mm*10)/10;m.h=Math.round(ph*mm*10)/10;m.want=q.get('bld')||'';
+ m.seen=t;m.lost=0;m.gone=0;m.res=res;if(!back||was!==JSON.stringify([m.pos,m.w,m.h,m.want,m.look,m.name,0])){layout();log(`${m.name} ${back?'is back':'joined'} at position ${m.pos}, ${Math.round(m.w)} x ${Math.round(m.h)} mm`)}return m}
+
+const FILES={'/':['index.html','text/html'],'/client.js':['client.js','text/javascript'],'/art.js':['art.js','text/javascript'],'/art3d.js':['art3d.js','text/javascript'],'/sim.js':['sim.js','text/javascript'],'/three.min.js':['three.min.js','text/javascript'],'/tiny/tinytown.c':['../tiny/tinytown.c','text/plain'],'/tiny/tinytown-i386':['../tiny/tinytown-i386','application/octet-stream']};
+const body=(req,f)=>{let s='';req.on('data',d=>{s+=d;if(s.length>4000)req.destroy()});req.on('end',()=>{let o={};try{o=JSON.parse(s)||{}}catch{}f(o)})};
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://x'),p=u.pathname;
+ const json=o=>{res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(o))};
+ if(p.startsWith('/tiny')&&TINY(p,u,req,res))return;
+ if(req.method==='POST'){return body(req,o=>{const m=M.get(String(o.id));
+   if(p==='/ping'){if(m&&!m.lost)m.seen=now();return json({t:now(),ok:!!(m&&!m.lost&&m.res)})}
+   if(p==='/key'&&m){key(m.id,o.k,o.x,o.y);return json({})}
+   if(p==='/leave'&&m){m.gone=now()+1.5;return json({})}
+   res.writeHead(404);res.end()})}
+ if(p==='/row')return json({ms:row().map(m=>({id:m.id,name:m.name,pos:m.pos,look:m.look,lost:!!m.lost})),blds:ART.ORDER.map(k=>[k,ART.BLD[k].n])});
+ if(p==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-store','x-accel-buffering':'no'});req.socket.setNoDelay(true);const m=join(u.searchParams,res);if(!m){res.end();return}
+  res.write('event: you\ndata: '+JSON.stringify({id:m.id,pos:m.pos})+'\n\n');send();req.on('close',()=>{if(m.res===res&&!m.gone)drop(m,'connection closed')});return}
+ const f=FILES[p];if(!f){res.writeHead(404);return res.end('not here')}
+ fs.readFile(path.join(__dirname,'web',f[0]),(e,d)=>{if(e){res.writeHead(404);return res.end('missing '+f[0])}res.writeHead(200,{'content-type':f[1]+'; charset=utf-8','cache-control':'no-cache'});res.end(d)})});
+let TINY=()=>false;try{TINY=require('./tiny/feed.js')({M,W:()=>W,join,drop,key,now,log,send,SIM,ART})}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
+server.requestTimeout=0; // the tiny client keeps one request open for days
+server.on('error',e=>{console.error(e.code==='EADDRINUSE'?`Port ${PORT} is taken. Try: node server.js --port ${PORT+1}`:e.message);process.exit(1)});
+server.listen(PORT,HOST,()=>{const ips=Object.values(os.networkInterfaces()).flat().filter(i=>i&&i.family==='IPv4'&&!i.internal).map(i=>i.address);
+ console.log(`\n  Model Citizens is running.\n\n  On this machine:     http://localhost:${PORT}/`);for(const i of ips)console.log(`  On the others:       http://${i}:${PORT}/`);console.log('\n  Stop with Ctrl+C.\n')});
