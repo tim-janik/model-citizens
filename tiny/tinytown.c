@@ -1,0 +1,155 @@
+/* tinytown: shows one part of the Model Citizens town on the Linux console.
+   No X, no browser, no libraries. The server draws, this program only puts dots on the screen.
+
+     gcc -O2 -o tinytown tinytown.c
+     ./tinytown 192.168.1.10 -p -2 -s 0 -n S10 -i 10.2
+
+   -p position   -s style (0 chunky, 1 16-bit, 2 fine)   -n name   -i inches
+   -b building   -f pictures per second   -d /dev/fb0   -P port   -t WxH (test: draw into the -d file)
+   Keys work as in the browser. Esc or Ctrl+C quits. You need to be in group "video" (or root). */
+#define _GNU_SOURCE
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <errno.h>
+#include <poll.h>
+#include <time.h>
+#include <sys/time.h>
+#include <termios.h>
+#include <netdb.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <sys/socket.h>
+#include <linux/fb.h>
+#include <linux/kd.h>
+
+static uint8_t *fb, *inbuf; static size_t fblen, incap;
+static int W, H, K, sw, sh, stride, bpp, ro, go, bo, rl, gl, bl, tty = -1, quit;
+static uint16_t *pic; static uint8_t *dirty;
+static struct termios told; static int tset;
+
+static void stop(int s) { (void)s; quit = 1; }
+static void restore(void) {
+  if (tset) tcsetattr(0, TCSANOW, &told);
+  if (tty >= 0) { ioctl(tty, KDSETMODE, KD_TEXT); if (write(tty, "\033[?25h\033[2J\033[H", 13) < 0) {} }
+}
+static uint32_t conv(uint16_t v) {
+  uint32_t r = v >> 11 & 31, g = v >> 5 & 63, b = v & 31;
+  r = r << 3 | r >> 2; g = g << 2 | g >> 4; b = b << 3 | b >> 2;
+  return (r >> (8 - rl)) << ro | (g >> (8 - gl)) << go | (b >> (8 - bl)) << bo;
+}
+static void blit(void) {                       /* bottom-aligned, every dot becomes K x K */
+  static uint8_t *line; int x, y, i, bytes = bpp / 8;
+  line = realloc(line, (size_t)(W * K + K) * 4);
+  for (y = 0; y < H; y++) {
+    int top = sh - (H - y) * K, n = 0;
+    if (!dirty[y]) continue;
+    dirty[y] = 0;
+    for (x = 0; x < W && n < sw; x++) {
+      uint32_t c = conv(pic[y * W + x]);
+      for (i = 0; i < K && n < sw; i++, n++) { if (bytes == 4) ((uint32_t *)line)[n] = c; else ((uint16_t *)line)[n] = (uint16_t)c; }
+    }
+    for (i = 0; i < K; i++) if (top + i >= 0 && top + i < sh) memcpy(fb + (size_t)(top + i) * stride, line, (size_t)n * bytes);
+  }
+}
+static int dial(const char *host, const char *port) {
+  struct addrinfo h = {0}, *a, *p; int s = -1;
+  h.ai_socktype = SOCK_STREAM;
+  if (getaddrinfo(host, port, &h, &a)) return -1;
+  for (p = a; p; p = p->ai_next) {
+    struct timeval tv = {8, 0};
+    if ((s = socket(p->ai_family, p->ai_socktype, 0)) < 0) continue;
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv); setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+    if (!connect(s, p->ai_addr, p->ai_addrlen)) break;
+    close(s); s = -1;
+  }
+  freeaddrinfo(a); return s;
+}
+static void tell(const char *host, const char *port, const char *id, int ch) { /* ch 0: leave the town */
+  char b[200], r[500]; int s;
+  if (ch && !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '!' || ch == '?')) return;
+  if ((s = dial(host, port)) < 0) return;
+  snprintf(b, sizeof b, "{\"id\":\"%s\",\"k\":\"%c\"}", id, ch ? ch : '-');
+  snprintf(r, sizeof r, "POST /%s HTTP/1.0\r\nHost: x\r\nContent-Length: %d\r\n\r\n%s", ch ? "key" : "leave", (int)strlen(b), b);
+  if (write(s, r, strlen(r)) > 0 && read(s, r, sizeof r) < 0) {}
+  close(s);
+}
+static int need(int s, uint8_t *p, size_t n, const char *host, const char *port, const char *id) {
+  static time_t beat;
+  while (n && !quit) {
+    if (time(NULL) != beat) { beat = time(NULL); if (send(s, ".", 1, MSG_DONTWAIT) < 0 && errno != EAGAIN) return -1; }
+    struct pollfd f[2] = {{s, POLLIN, 0}, {0, POLLIN, 0}};
+    int r = poll(f, tset ? 2 : 1, 8000);
+    if (r == 0) return -1;
+    if (r < 0) { if (errno == EINTR) continue; return -1; }
+    if (tset && f[1].revents & POLLIN) { char c; if (read(0, &c, 1) == 1) { if (c == 27) quit = 1; else tell(host, port, id, c); } }
+    if (f[0].revents) { ssize_t k = read(s, p, n); if (k <= 0) return -1; p += k; n -= (size_t)k; }
+  }
+  return quit ? -1 : 0;
+}
+static void esc(char *o, size_t cap, const char *s) {
+  size_t n = 0; for (; *s && n + 4 < cap; s++) { unsigned char c = (unsigned char)*s; if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '.') o[n++] = (char)c; else n += (size_t)sprintf(o + n, "%%%02X", c); } o[n] = 0;
+}
+int main(int argc, char **argv) {
+  const char *host = NULL, *self = argv[0], *port = "4040", *pos = "-1", *style = "0", *name = "Tiny", *inch = "10.2", *bld = "", *fps = "12", *dev = "/dev/fb0", *test = NULL;
+  char id[40], nm[80], bd[40]; int o, fd;
+  if (argc > 1 && argv[1][0] != '-') { host = argv[1]; argv++; argc--; } /* server first, then options */
+  while ((o = getopt(argc, argv, "p:s:n:i:b:f:d:P:t:")) != -1) switch (o) {
+    case 'p': pos = optarg; break; case 's': style = optarg; break; case 'n': name = optarg; break; case 'i': inch = optarg; break;
+    case 'b': bld = optarg; break; case 'f': fps = optarg; break; case 'd': dev = optarg; break; case 'P': port = optarg; break; case 't': test = optarg; break;
+    default: return 2; }
+  if (!host && optind < argc) host = argv[optind];
+  if (!host) { fprintf(stderr, "usage: %s SERVER [-p position] [-s style 0-2] [-n name] [-i inches] [-b building] [-f fps]\n", self); return 2; }
+  if ((fd = open(dev, O_RDWR | (test ? O_CREAT : 0), 0644)) < 0) { perror(dev); fprintf(stderr, "Are you in group \"video\"? Is there a framebuffer?\n"); return 1; }
+  if (test) {
+    if (sscanf(test, "%dx%d", &sw, &sh) != 2 || sw < 64 || sh < 64 || sw > 8192 || sh > 8192) return 2;
+    bpp = 32; stride = sw * 4; ro = 16; go = 8; rl = gl = bl = 8; fblen = (size_t)stride * sh; if (ftruncate(fd, (off_t)fblen)) return 1;
+  } else {
+    struct fb_var_screeninfo v; struct fb_fix_screeninfo f;
+    if (ioctl(fd, FBIOGET_VSCREENINFO, &v) || ioctl(fd, FBIOGET_FSCREENINFO, &f)) { perror("framebuffer"); return 1; }
+    sw = (int)v.xres; sh = (int)v.yres; bpp = (int)v.bits_per_pixel; stride = (int)f.line_length;
+    ro = (int)v.red.offset; go = (int)v.green.offset; bo = (int)v.blue.offset; rl = (int)v.red.length; gl = (int)v.green.length; bl = (int)v.blue.length; fblen = f.smem_len;
+    if ((bpp != 32 && bpp != 16) || rl > 8 || gl > 8 || bl > 8) { fprintf(stderr, "Screen uses %d bits per dot; 16 or 32 needed.\n", bpp); return 1; }
+  }
+  fb = mmap(NULL, fblen, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (fb == MAP_FAILED) { perror("mmap"); return 1; }
+  signal(SIGINT, stop); signal(SIGTERM, stop); signal(SIGHUP, stop); signal(SIGPIPE, SIG_IGN); atexit(restore);
+  if (isatty(0) && !tcgetattr(0, &told)) { struct termios t = told; t.c_lflag &= ~(tcflag_t)(ICANON | ECHO); t.c_cc[VMIN] = 0; t.c_cc[VTIME] = 0; tcsetattr(0, TCSANOW, &t); tset = 1; }
+  if (!test && (tty = open("/dev/tty", O_RDWR)) >= 0) { if (write(tty, "\033[9;0]\033[?25l\033[2J", 16) < 0) {} if (ioctl(tty, KDSETMODE, KD_GRAPHICS)) {} }
+  snprintf(id, sizeof id, "t%lx%x", (long)time(NULL), (unsigned)getpid()); esc(nm, sizeof nm, name); esc(bd, sizeof bd, bld);
+  while (!quit) {
+    char rq[500]; uint8_t h[16]; int s = dial(host, port), nl = 0; uint32_t len;
+    if (s < 0) { sleep(2); continue; }
+    snprintf(rq, sizeof rq, "POST /tiny/feed?id=%s&name=%s&pos=%d&look=%d&inch=%.1f&w=%d&h=%d&fps=%d&bld=%s HTTP/1.0\r\nHost: x\r\nContent-Length: 2000000000\r\n\r\n", id, nm, atoi(pos), atoi(style), atof(inch), sw, sh, atoi(fps), bd);
+    if (write(s, rq, strlen(rq)) < 0) { close(s); sleep(2); continue; }
+    while (nl < 2 && !need(s, h, 1, host, port, id)) { if (h[0] == '\n') nl++; else if (h[0] != '\r') nl = 0; }
+    if (nl == 2 && !need(s, h, 10, host, port, id) && !memcmp(h, "TT1\n", 4)) {
+      W = h[4] | h[5] << 8; H = h[6] | h[7] << 8; K = h[8] | h[9] << 8;
+      if (W > 0 && H > 0 && K > 0 && W <= 4096 && H <= 4096 && K <= 64) {
+        pic = realloc(pic, (size_t)W * H * 2); dirty = realloc(dirty, (size_t)H); memset(pic, 0, (size_t)W * H * 2); memset(dirty, 1, (size_t)H);
+        while (!need(s, h, 4, host, port, id)) {
+          size_t i = 0, at = 0, total = (size_t)W * H;
+          len = h[0] | h[1] << 8 | h[2] << 16 | (uint32_t)h[3] << 24;
+          if (len > total * 6 + 64) break;
+          if (len > incap) inbuf = realloc(inbuf, incap = len);
+          if (need(s, inbuf, len, host, port, id)) break;
+          while (i + 4 <= len) {
+            size_t n = (size_t)(inbuf[i + 2] | inbuf[i + 3] << 8), k; at += (size_t)(inbuf[i] | inbuf[i + 1] << 8); i += 4;
+            if (at + n > total || i + n * 2 > len) break;
+            for (k = 0; k < n; k++, i += 2) pic[at + k] = (uint16_t)(inbuf[i] | inbuf[i + 1] << 8);
+            if (n) memset(dirty + at / W, 1, (at + n - 1) / W - at / W + 1);
+            at += n;
+          }
+          blit();
+        }
+      }
+    }
+    if (quit) tell(host, port, id, 0);
+    close(s); if (!quit) sleep(1);
+  }
+  return 0;
+}
