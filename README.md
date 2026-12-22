@@ -42,7 +42,9 @@ The server draws the picture, a tiny program puts the dots on the Linux console.
 
 Run it on a text console (Ctrl+Alt+F2). Your user has to be in the group "video":
 `sudo usermod -aG video $USER`, then log in again. `-s` is the style (0, 1 or 2). Esc quits.
-To build it yourself: `gcc -O2 -o tinytown tiny/tinytown.c`
+To build `tiny/tinytown-i386` on the server, run `make` with a 32-bit static C toolchain.
+If you have Zig instead of GCC multilib, use `make CC='zig cc -target x86-linux-musl'`.
+`make clean` removes the binary but keeps the checked-in three.js for offline use.
 
 ## Keys, on any machine
 
@@ -64,3 +66,4 @@ There is no password. Anyone who can reach the port can join, and press D. Don't
 `server.js` row of machines, people, train. `web/sim.js` motion shared by server and screens. `web/art.js` all 2D drawing.
 `web/art3d.js` 3D. `web/client.js` the page. `tiny/` the route for old machines.
 `web/three.min.js` is three.js r160 (MIT licence, (c) three.js authors).
+`make -B vendor` downloads it again with curl and verifies its SHA-256 checksum.
