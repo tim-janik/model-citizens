@@ -1,8 +1,9 @@
 // Model Citizens in 3D. The 2D drawings of the buildings are extruded into solid blocks;
 // people, train, trees, mountains and a few buildings are real models. Units are millimetres.
 (function(){const A=ART,{BLD,BOT,CIT,RES,ALL,Pen,rnd,clamp,mix,dk,lt,ridge,ctx2,mkCanvas}=A,THR=THREE,D=900,TH=14*Math.PI/180,ZT=-45;
-let REN=null;
+let REN=null,LIVE=null;
 function make(o){
+ if(LIVE){drop(LIVE);LIVE=null}
  if(!REN){const c=document.createElement('canvas');REN=new THR.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'});REN.shadowMap.enabled=true;REN.shadowMap.type=THR.PCFSoftShadowMap;REN.toneMapping=THR.ACESFilmicToneMapping;REN.toneMappingExposure=1.12;c.addEventListener('webglcontextlost',e=>{e.preventDefault();REN=null})}
  const R=REN,S={d3:1,w:o.w,h:o.h,H:o.h-BOT,px:o.px,s:4,tier:3,x0:o.x0,first:o.first,last:o.last},CX=S.w/2,O={S,R,three:true,el:R.domElement,q:1,ms:0,n:0};
  const sc=new THR.Scene();sc.fog=new THR.Fog('#b79ccb',960,1500);O.sc=sc;
@@ -166,7 +167,9 @@ O.beacon=ball(0,88,0,2,M('#ff6a5a',{e:'#ff3a2a',ei:2}),T)}
  O.ducks=[];for(let i=0;i<40;i++){const g=ddd(sc,0,-99,0,.5);g.visible=false;O.ducks.push(g)}
  {const c=mkCanvas(64,64),g=c.getContext('2d');g.fillStyle='#231f3a';g.beginPath();g.roundRect(2,2,60,50,10);g.fill();g.fillStyle='#fff';g.beginPath();g.roundRect(5,5,54,44,8);g.fill();g.beginPath();g.moveTo(26,48);g.lineTo(38,48);g.lineTo(32,60);g.fill();g.fillStyle='#d6402b';g.font='700 40px sans-serif';g.textAlign='center';g.fillText('?',32,42);const t=new THR.CanvasTexture(c);t.colorSpace=THR.SRGBColorSpace;O.ask=[0,1].map(()=>{const s=new THR.Sprite(new THR.SpriteMaterial({map:t,depthTest:false}));s.scale.set(17,17,1);s.visible=false;sc.add(s);return s})}
  merge(sc,new Set([O.tr,O.rk,O.flakes,O.cat,...O.ducks,...O.puffs,...O.ask,...(O.bulbs||[]),...(O.dust||[]),...O.an.map(a=>a.t),O.beacon].filter(Boolean)));for(const d of O.ducks)merge(d);merge(O.tr,new Set([...wheels.map(w=>w[0]),...O.rods]));for(const[g]of wheels)merge(g);if(O.rk)merge(O.rk,new Set([O.flame,O.chute]));
- size(O);return O}
+ size(O);LIVE=O;return O}
+// one view at a time: free what the last one left on the graphics chip, which every new layout used to fill up
+function drop(O){O.sc.traverse(k=>{if(k.geometry)k.geometry.dispose();for(const m of[].concat(k.material||[])){for(const v of Object.values(m))if(v&&v.isTexture)v.dispose();m.dispose()}if(k.isLight||k.isInstancedMesh)k.dispose()});if(O.sc.background)O.sc.background.dispose();O.R.renderLists.dispose()}
 function merge(root,stop=new Set()){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),gone=[];
  const walk=o=>{for(const k of o.children){if(stop.has(k))continue;const m=k.material;if(k.isMesh&&!k.isInstancedMesh&&m.isMeshStandardMaterial&&!m.map&&!m.vertexColors&&!m.transparent&&m.side===THR.FrontSide){const key=[m.flatShading,m.emissiveIntensity*(m.emissive.getHex()?1:0),m.emissive.getHex(),m.roughness,m.metalness].join();if(!by.has(key))by.set(key,{m,l:[]});by.get(key).l.push(k);gone.push(k)}walk(k)}};walk(root);
  for(const{m,l}of by.values()){const P=[],N=[],C=[],v=new THR.Vector3(),nm=new THR.Matrix3(),mx=new THR.Matrix4();for(const k of l){mx.multiplyMatrices(inv,k.matrixWorld);nm.getNormalMatrix(mx);const g=k.geometry,ix=g.index,p=g.attributes.position,n=g.attributes.normal,c=k.material.color,cnt=ix?ix.count:p.count,flip=mx.determinant()<0;for(let i=0;i<cnt;i++){const j0=flip?i-i%3+[0,2,1][i%3]:i,j=ix?ix.getX(j0):j0;v.fromBufferAttribute(p,j).applyMatrix4(mx);P.push(v.x,v.y,v.z);v.fromBufferAttribute(n,j).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);C.push(c.r,c.g,c.b)}}
