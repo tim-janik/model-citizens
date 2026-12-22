@@ -42,8 +42,9 @@ The server draws the picture, a tiny program puts the dots on the Linux console.
 
 Run it on a text console (Ctrl+Alt+F2). Your user has to be in the group "video":
 `sudo usermod -aG video $USER`, then log in again. `-s` is the style (0, 1 or 2). Esc quits.
-To build `tiny/tinytown-i386` on the server, run `make` with a 32-bit static C toolchain.
-If you have Zig instead of GCC multilib, use `make CC='zig cc -target x86-linux-musl'`.
+To build `tiny/tinytown-i386` on the server, run `make`. If `cc` can't link a static
+32-bit program, Make uses Zig or, if Zig isn't installed, downloads it via `uv`.
+For offline builds, install GCC multilib or Zig first, or let `uv` cache Zig while online.
 `make clean` removes the binary but keeps the checked-in three.js for offline use.
 
 ## Keys, on any machine
