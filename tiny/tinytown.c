@@ -4,15 +4,14 @@
      gcc -O2 -o tinytown tinytown.c
      ./tinytown 192.168.1.10 -p -2 -s 0 -n S10 -i 10.2
 
-   -p position   -s style (0 chunky, 1 16-bit, 2 fine)   -n name   -i inches
-   -b building   -f pictures per second   -d /dev/fb0   -P port   -t WxH (test: draw into the -d file)
-   Keys work as in the browser. Esc or Ctrl+C quits. You need to be in group "video" (or root). */
+   Run with --help for options and keys. */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <getopt.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <errno.h>
@@ -94,16 +93,46 @@ static int need(int s, uint8_t *p, size_t n, const char *host, const char *port,
 static void esc(char *o, size_t cap, const char *s) {
   size_t n = 0; for (; *s && n + 4 < cap; s++) { unsigned char c = (unsigned char)*s; if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '.') o[n++] = (char)c; else n += (size_t)sprintf(o + n, "%%%02X", c); } o[n] = 0;
 }
+static void usage(FILE *out, const char *self) {
+  fprintf(out,
+    "Usage: %s SERVER [options]\n"
+    "Show one screen of Model Citizens on the Linux console.\n"
+    "SERVER is a hostname or IP address. You need read/write access to the\n"
+    "framebuffer (usually via the video group).\n"
+    "\n"
+    "  -p N       Position in the row, left to right (-99 to 99, default -1)\n"
+    "  -n NAME    Screen name (default Tiny)\n"
+    "  -i INCHES  Screen diagonal in inches (5 to 90, default 10.2)\n"
+    "  -s STYLE   0 chunky (default), 1 16-bit, 2 fine\n"
+    "  -b NAME    Request a building (default automatic)\n"
+    "             messe, station, blink, hack, rocket, court, square, hut\n"
+    "  -f FPS     Frames per second (2 to 30, default 12)\n"
+    "  -P PORT    Server port (default 4040)\n"
+    "  -d PATH    Framebuffer device (default /dev/fb0) or test file\n"
+    "  -t WxH     Test mode. Overwrite the -d file with raw 32-bit pixels\n"
+    "             (64 to 8192 per dimension). Use a disposable file.\n"
+    "  -h, --help Show this help and exit\n"
+    "\n"
+    "Keys: D ducks, T talk, L launch, J jump, S snowstorm. Letters and digits\n"
+    "light up the tower windows. Esc or Ctrl+C quits.\n"
+    "\n"
+    "Examples:\n"
+    "  %s 192.168.1.10 -p -2 -n S10 -i 10.2 -b station\n"
+    "  %s localhost -t 800x600 -d town.raw\n", self, self, self);
+}
+
 int main(int argc, char **argv) {
   const char *host = NULL, *self = argv[0], *port = "4040", *pos = "-1", *style = "0", *name = "Tiny", *inch = "10.2", *bld = "", *fps = "12", *dev = "/dev/fb0", *test = NULL;
   char id[40], nm[80], bd[40]; int o, fd;
   if (argc > 1 && argv[1][0] != '-') { host = argv[1]; argv++; argc--; } /* server first, then options */
-  while ((o = getopt(argc, argv, "p:s:n:i:b:f:d:P:t:")) != -1) switch (o) {
+  static const struct option opts[] = {{"help", no_argument, NULL, 'h'}, {0}};
+  while ((o = getopt_long(argc, argv, "hp:s:n:i:b:f:d:P:t:", opts, NULL)) != -1) switch (o) {
+    case 'h': usage(stdout, self); return 0;
     case 'p': pos = optarg; break; case 's': style = optarg; break; case 'n': name = optarg; break; case 'i': inch = optarg; break;
     case 'b': bld = optarg; break; case 'f': fps = optarg; break; case 'd': dev = optarg; break; case 'P': port = optarg; break; case 't': test = optarg; break;
-    default: return 2; }
+    default: usage(stderr, self); return 2; }
   if (!host && optind < argc) host = argv[optind];
-  if (!host) { fprintf(stderr, "usage: %s SERVER [-p position] [-s style 0-2] [-n name] [-i inches] [-b building] [-f fps]\n", self); return 2; }
+  if (!host) { usage(stderr, self); return 2; }
   if ((fd = open(dev, O_RDWR | (test ? O_CREAT : 0), 0644)) < 0) { perror(dev); fprintf(stderr, "Are you in group \"video\"? Is there a framebuffer?\n"); return 1; }
   if (test) {
     if (sscanf(test, "%dx%d", &sw, &sh) != 2 || sw < 64 || sh < 64 || sw > 8192 || sh > 8192) return 2;
