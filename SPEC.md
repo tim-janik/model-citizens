@@ -259,7 +259,7 @@ When several agents work in parallel, give each one its own `BLD` block and let 
 ## 11. Known issues
 
 - **`S.bx` is wrong in 2D `an`.** It is set per building only while `st` runs, and afterwards holds the last one. Until `drawView` sets it, use `S.x0 + p.ox/p.s` for the building's world x in 2D.
-- 3D: fine shadow stripes on the mountain. The blimp exists only in 2D.
+- 3D: the blimp exists only in 2D.
 - 3D: the courthouse sandstone (`#ecd9ae`) falls into the glow range and shines like a window.
 - Look 1: `MESSEHALLEN` is slightly wider than its sign.
 - Not yet tried on real hardware when this was written: the framebuffer client on a real console, and frame rates on the X61, X200 and X220.
