@@ -218,6 +218,7 @@ Full models (`square`, `rocket`) `continue` before `solid()`. Build with `box`, 
 ## 10. Checking your work
 
 Save as `web/sheet.html`. It shows one building in all looks at three screen heights and needs no server.
+Real screens are rarely a whole number of mm high, so keep the odd 155.7.
 
 ```html
 <!doctype html><meta charset="utf-8"><title>sheet</title><style>body{margin:0;background:#fff;font:12px sans-serif}canvas{display:block}div{display:inline-block;margin:4px;vertical-align:bottom}</style><body>
@@ -228,7 +229,7 @@ const Q=new URLSearchParams(location.search),k=Q.get('k')||'messe',T=+(Q.get('t'
 const num=n=>Q.has(n)?+Q.get(n):null,nose=num('nose');
 const st={t:T,L:1400,X:q=>nose===null?null:X0+nose+(q-T)*96,hour:20,min:40,clock:'20:40',rows:[['20:41','X61','GL 1'],['20:42','X200','GL 2']],launch:num('launch'),word:Q.get('word')||'',party:Q.has('party'),ducks:[],storm:Q.has('storm'),
  walkers:(Q.get('c')||'0,5,2,3,11').split(',').map((c,i)=>({c:+c,x:X0+50+i*42,foot:i%3-1,d:i%2?-1:1,still:i===3,ph:.13+i*.2,hop:0}))};
-for(const h of[127,156,211])for(const look of[0,1,2,3,4]){
+for(const h of[127,155.7,211])for(const look of[0,1,2,3,4]){
  const s=PPM[look],px=[Math.round(W*s),Math.round(h*s)],o={w:W,h,px,tier:Math.min(3,look),x0:X0,first:end==='first',last:end==='last',blds:ART.BLD[k]?[{k,x:end==='first'?160:end==='last'?100:130}]:[]};
  const c=ART.mkCanvas(...px),g=c.getContext('2d'),box=document.createElement('div');
  try{if(look<4)ART.drawView(ART.makeView(o),g,st);else{const v=ART3D.make(o);ART3D.draw(v,null,st);g.drawImage(v.el,0,0)}}catch(e){box.append(String(e.stack))}

@@ -36,7 +36,8 @@ function make(o){
   ball(0,h+w*.26,d/2+3,3.4,winM,g,1,1,.2);for(const k of[-1,1])box(k*(w/2-.8),0,d/2+.1,1.8,h,1.2,'#4a2c34',g);box(0,h*.49,d/2+.1,w,1.8,1.2,'#4a2c34',g);return g}; const ddd=(P,x,y,z,k)=>{const g=new THR.Group();g.position.set(x,y,z);g.scale.setScalar(k);P.add(g);const Y=M('#ffc93c',{m:{roughness:.35}});ball(0,6.4,0,6.2,Y,g,1.6,1,1.25);const tl=add(new THR.ConeGeometry(4,8,16),Y,-9,9.6,0,g);tl.rotation.z=.9;ball(5.6,15.6,0,5.5,Y,g);const bk=ball(11,14.4,0,2.6,M('#e8632c',{m:{roughness:.4}}),g,1.2,.5,1.2);for(const s of[-1,1]){ball(9,17.2,s*2.9,1.05,M('#1c1828',{m:{roughness:.2}}),g);ball(-1,7.6,s*6.6,4.4,M('#f4b32a',{m:{roughness:.4}}),g,1.25,.8,.35)}return g};
  // ---- turn a 2D building into a solid one: every column of the drawing becomes a block
  O.an=[];
- const solid=(b,depth=30)=>{const d=BLD[b.k],k=4,lw=Math.min(d.w+50,320),W=Math.round(lw*k),H=Math.round(Math.min(S.H,205)*k),base=12;S.bx=b.x;const mk=()=>{const c=mkCanvas(W,H);return[c,c.getContext('2d',{willReadFrequently:true}),0]};
+ const solid=(b,depth=30)=>{const d=BLD[b.k],k=4,lw=Math.min(d.w+50,320),W=Math.round(lw*k),H=2*Math.round(Math.min(S.H,205)*k/2),base=12; // H even: columns are scanned in steps of 2 and must end exactly at H
+  S.bx=b.x;const mk=()=>{const c=mkCanvas(W,H);return[c,c.getContext('2d',{willReadFrequently:true}),0]};
   const[c,g]=mk(),pen=q=>new Pen(q,3).at(W/2,H+base*k,k);d.st(pen(g),S,Math.min(S.H,205));const im=g.getImageData(0,0,W,H).data,st=k,pos=[],nor=[],uv=[],col=[];
   const px=(x,y)=>{const j=(clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1))*4;return[im[j],im[j+1],im[j+2],im[j+3]]};
   const quad=(a,b,c,d,n,u,C)=>{for(const i of[0,1,2,0,2,3]){const p=[a,b,c,d][i];pos.push(...p);nor.push(...n);uv.push(...(u?u[i]:[.0005,.9995]));col.push(...C)}};
