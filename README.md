@@ -2,6 +2,8 @@
 
 A small town that runs across several screens. One machine is the server, the others open its web page.
 
+See [SPEC.md](SPEC.md) for the design specification, protocols and development checks.
+
 ## Start the server (X220, Artix)
 
     sudo pacman -S nodejs
