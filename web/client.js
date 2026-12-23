@@ -29,17 +29,19 @@ function preview(){if($('setup').hidden||document.hidden)return;const L=Math.min
  A.drawView(pv.v,c.getContext('2d'),{t,L:900,X:q=>{const u=(q-20)%16;return pv.x0-6+u*96<pv.x0+w+420?pv.x0-6+u*96:null},walkers:ws,rows:[['','X61','GL 1'],['','X200','GL 2'],['','X220','GL 3']],hour:20,min:40,clock:'20:40',launch:null,word:'',ducks:[],storm:false})}
 
 // ---------- the running town
-let ES=null,W=null,me='',view=null,vkey='',off=null,best=[],ren3=null,lastMsg=0,dead=0,raf=0,bad=0;
+let ES=null,W=null,me='',view=null,vkey='',off=null,best=[],ren3=null,lastMsg=0,dead=0,raf=0,bad=0,look0=0;
 const tSrv=()=>performance.now()/1000+(off?.v??0);
 function sample(t0,t1,srv){const rtt=t1-t0,o=srv+rtt/2-t1;best.push({rtt,o});if(best.length>12)best.shift();const b=best.reduce((a,b)=>a.rtt<b.rtt?a:b);if(!off)off={v:b.o,to:b.o};off.to=b.o;if(Math.abs(off.to-off.v)>.6)off.v=off.to}
 function dims(){const d=window.devicePixelRatio||1,DW=Math.max(64,Math.round(innerWidth*d)),DH=Math.max(64,Math.round(innerHeight*d));return{d,DW,DH,mm:cfg.inch*25.4/Math.hypot(DW,DH)}}
 const newId=()=>'m'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+// the server has other files than this page was made of: load them and move straight back in. `v` in the address stops a second try
+function renew(v){const V=document.documentElement.dataset.v;if(!V||!v||v===V||v===Q.get('v'))return;const q=query();q.set('look',look0);if(cfg.fps)q.set('fps',cfg.fps);if(document.fullscreenElement||Q.has('full'))q.set('full',1);q.set('v',v);location.replace('/?'+q)}
 function connect(){if(ES)ES.close();const q=query(),D=dims();q.set('id',me);q.set('w',D.DW);q.set('h',D.DH);ES=new EventSource('/events?'+q);
- ES.addEventListener('you',e=>{const o=JSON.parse(e.data);cfg.pos=o.pos});
+ ES.addEventListener('you',e=>{const o=JSON.parse(e.data);cfg.pos=o.pos;renew(o.v)});
  ES.onmessage=e=>{const o=JSON.parse(e.data);if(!off){off={v:o.now-performance.now()/1000,to:0};off.to=off.v}W=o.W;lastMsg=performance.now();dead=0;$('nolink').hidden=true};
  ES.onerror=()=>{if(!dead)dead=performance.now();if(ES.readyState===2)setTimeout(()=>{if(!$('stage').hidden)connect()},2000)}}
 async function ping(){if($('stage').hidden)return;const t0=performance.now()/1000;try{const r=await post('/ping',{id:me}),t1=performance.now()/1000;sample(t0,t1,r.t);bad=0;if(!r.ok&&performance.now()-lastMsg>3000&&!(ES&&ES.readyState===0))connect()}catch{if(++bad>1&&!dead)dead=performance.now()}}
-async function start(full){me=newId();off=null;best=[];W=null;view=null;vkey='';bad=dead=0;if(cfg.look===4&&!window.ART3D){try{for(const s of['three.min.js','art3d.js'])await new Promise((ok,no)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=no;document.head.append(e)})}catch{cfg.look=3}}
+async function start(full){look0=cfg.look;me=newId();off=null;best=[];W=null;view=null;vkey='';bad=dead=0;if(cfg.look===4&&!window.ART3D){try{for(const s of['three.min.js','art3d.js'])await new Promise((ok,no)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=no;document.head.append(e)})}catch{cfg.look=3}}
  $('setup').hidden=true;$('stage').hidden=false;if(full&&document.documentElement.requestFullscreen)try{await document.documentElement.requestFullscreen()}catch{}
  connect();ping();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function stop(){post('/leave',{id:me}).catch(()=>{});if(ES)ES.close();ES=null;cancelAnimationFrame(raf);$('stage').hidden=true;$('setup').hidden=false;if(document.fullscreenElement)document.exitFullscreen();row.ms=[];setTimeout(poll,1700);poll()}
@@ -65,5 +67,7 @@ let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!
 addEventListener('pagehide',()=>{if(!$('stage').hidden)navigator.sendBeacon('/leave',JSON.stringify({id:me}))});
 $('name').value=cfg.name;$('inch').value=cfg.inch;drawLooks();changed();poll();setInterval(poll,2000);setInterval(ping,2000);setInterval(preview,100);
 if(Q.has('pos'))start(false);
+// a reload ends full screen, and browsers only allow it again after a key or click
+if(Q.has('full'))for(const k of['pointerdown','keydown'])addEventListener(k,()=>{if(!document.fullscreenElement&&!$('stage').hidden)document.documentElement.requestFullscreen?.().catch(()=>{})},{once:true});
 window.__town=()=>({W,off,view,t:tSrv(),me});
 }
