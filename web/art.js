@@ -461,7 +461,30 @@ BLD.pizza={n:'Pizza corner',w:208,food:1,st(p,S,H){const C='#f2e3c8',I='#2b2640'
  fg(p){for(const x of[-58,-4]){p.ell(x,-21,6,1.6,'#2b2640');p.rect(x-1,-21,2,13,'#2b2640');p.ell(x,-8.4,11,2.6,'#5a3a26');p.ell(x,-7.4,11,2.4,'#a5703f');p.ell(x-1,-6.6,6.4,1.8,'#8a5a34');p.ell(x-1,-6.2,5.4,1.3,'#f2b632')}
  for(let k=0;k<5;k++){const x=60+rnd(k)*2;p.rect(x,-20+k*2.8,19,2.4,k%2?'#e8d3ab':'#f3e4c6');p.rect(x,-20+k*2.8,19,.6,'#b99a68');p.rect(x+13,-20+k*2.8,2,2.4,'#d6402b')}}};
 
-const ORDER=['messe','station','blink','pizza','hack','rocket','court','square','hut'];
+// ---- the Congress Lounge, cut open: blue wall behind the DJ, red light on the floor. People on the path in front dance too
+const loungeTop=H=>Math.min(H-21,112),SPOTS=[[-82,'255,106,90'],[-54,'255,176,46'],[-24,'111,180,255'],[24,'111,180,255'],[54,'255,106,90'],[82,'255,176,46']];
+const tile=(t,i)=>['#e08a7a','#f2b632','#8a6fa8','#3f86b5','#5fae7a'][Math.floor(rnd(i*7+Math.floor(t+i*.3)*3)*5)]; // colour of a square of the dance floor outside
+BLD.lounge={n:'Congress Lounge',w:200,dance:1,st(p,S,H){const W='#4b5677',Lg='#6b779c',I='#14131f',top=loungeTop(H);
+ // foyer
+ p.rect(-98,12,196,top-10,W);p.rect(92,12,6,top-10,'#39425f');p.rect(-98,12,2,top-10,Lg);for(const x of[-86,-64,-42,30,52,74])win(p,x,17,12,8.6);
+ p.rect(-14,12,28,17.6,I);for(const x of[-12,.8]){p.rect(x,12,11.2,16,'#7a2a2a');p.rect(x+3,19,5.2,6,'#ffd772')}p.rect(-18,29,36,2,'#f4f7ff');
+ // hall
+ p.rect(-95,31.6,187,top-31,I);p.vgrad(-93,34,183,top-34,['#231f3a','#3b2f5e','#8a3148']);p.vgrad(-37,34,74,top-46,['#2a2f52','#3f7fb5','#4f9acb']);if(p.t>0)for(let x=-37;x<=37;x+=9.25)p.rect(x-.4,34,.8,top-46,'#2a4a78');
+ p.rect(-32,34,64,2.4,'#3a3550');for(const x of[-44,44]){p.rect(x-7,34,14,33,I);p.rect(x-6,35,12,31,'#262a3f')}
+ // truss with spotlights, two mirror balls
+ for(const y of[top-5,top-10])p.rect(-93,y,183,1.3,'#8d96a8');if(p.t>0)for(let x=-93;x<86;x+=7)p.line(x,top-9.4,x+3.5,top-4.6,.6,'#8d96a8');for(const[x]of SPOTS)p.rr(x-2.6,top-16,5.2,6.4,1,'#3a3550');for(const x of[-68,68])p.rect(x-.3,top-13,.7,4,'#8d96a8');
+ p.rect(-101,top,202,11,'#2a2f52');p.rect(-101,top,202,1.2,Lg);p.text('LOUNGE',0,top+(p.t<2?1.4:2.6),6.2,'#ffd772');snowcap(p,-101,101,top+10.6,2.2)},
+ an(p,S,H,c){const t=c.t,top=loungeTop(H);
+ SPOTS.forEach(([x,q],i)=>{const a=Math.sin(t*.7+i*1.7)*.35,l=top-50;if(p.t>=2)for(const k of[.06,.13]){const e=v=>x+Math.tan(v)*l;p.poly([[x-1,top-16],[clamp(e(a-k),-93,90),34],[clamp(e(a+k),-93,90),34],[x+1,top-16]],`rgba(${q},.15)`)}p.ell(x,top-16,2.4,1.8,'#'+q.split(',').map(v=>(+v).toString(16).padStart(2,'0')).join(''))});
+ for(const x of[-68,68]){p.ell(x,top-17,4.6,4.6,'#8d96a8');for(let i=0;i<7;i++)if(rnd(Math.floor(t*2)+i*5+x)>.4)p.rect(x-3.4+rnd(i)*5.6,top-20.4+rnd(i+9)*5.6,1.2,1.2,'#ffffff');
+  if(p.t>0)for(let i=0;i<7;i++){const u=(i/7+t*.03)%1;p.rect(x-22+u*44,38+rnd(i+x)*(top-62),1.1,1.1,'#ffe9a8')}}
+ // loudspeakers move with the beat, 2 per second
+ const beat=Math.abs(Math.sin(t*2*Math.PI));for(const x of[-44,44])for(const y of[42,57]){p.ell(x,y,4.6+beat*.6,4.6+beat*.6,'#5c6685');p.ell(x,y,2,2,'#14131f')}
+ person(p,RES[2],'R2',0,37,t,Math.floor(t/4)%2?1:-1,true,{noshadow:1});p.rect(-19,34,38,13,'#2b2640');p.rect(-20,46.4,40,1.6,'#8d96a8');for(const x of[-12,12])p.ell(x,48.4,5,1.2,'#14131f');
+ for(let i=0;i<8;i++)p.rect(-15.6+i*4,36,2.6,2+7*Math.abs(Math.sin(t*(1.6+i%3*.5)+i)),i%2?'#ffd772':'#f07a2c');
+ [[-84,3],[-70,6],[-57,7],[57,1],[70,0],[83,4]].forEach(([x,k],i)=>{const b=t*2+i*.25;person(p,RES[k],'R'+k,x,34.6,t+i*.17,Math.floor(b/4)%2?1:-1,false,{in:1,hop:3*Math.abs(Math.sin(b*Math.PI))})});
+ for(let i=0;i<10;i++)p.rect(-80+i*16,-4,15.2,5.5,tile(t,i))}};
+const ORDER=['messe','station','blink','pizza','lounge','hack','rocket','court','square','hut'];
 // ---------- one screen of the town
 function makeView(o){const S={w:o.w,h:o.h,H:o.h-BOT,px:o.px,s:o.px[0]/o.w,tier:o.tier,x0:o.x0,first:o.first,last:o.last,blds:o.blds||[]},[W,H]=S.px,v={S};
  const mk=(w=W,h=H)=>{const c=mkCanvas(w,h);return[c,ctx2(c,S.tier)]},pen=(g,ox=0,oy=0)=>{const p=new Pen(g,S.tier).at(ox,Math.round(H-BOT*S.s)+oy,S.s);p.time=0;return p};
@@ -496,6 +519,6 @@ function drawView(v,g,c){const S=v.S,[W,H]=S.px,t=c.t,p=new Pen(g,S.tier).at(0,M
  const n=Math.round(S.w*S.h/(p.t===0?1100:420)*(c.storm?4:1)),wind=c.storm?70:0;for(let i=0;i<n;i++){const k=9+rnd(i+9)*14,yy=S.h+12,y=((rnd(i*7+S.x0)*yy-k*(c.storm?3:1)*t)%yy+yy)%yy-BOT-4,x=((rnd(i*13+S.x0*3)*S.w+4*Math.sin(t*(.4+i%3*.2)+i)-wind*t*(.7+rnd(i)*.6))%S.w+S.w)%S.w;
   if(p.aa){g.globalAlpha=.35+.5*rnd(i);const r=.3+.5*rnd(i*3);g.fillStyle='#ffffff';g.beginPath();g.arc(p.X(x),p.Y(y),r*p.s,0,7);g.fill()}else p.rect(x,y,.1,.1,'#ffffff')}g.globalAlpha=1}
 const ALL=CIT.concat(RES);
-const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,pieR,SPR,hillsS:hills,skyS,moon,TUN};
+const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,pieR,tile,SPR,hillsS:hills,skyS,moon,TUN};
 if(typeof module!=='undefined'&&module.exports)module.exports=A;else root.ART=A;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -10,8 +10,8 @@ const two=n=>String(n).padStart(2,'0');
 // what one screen needs to draw at server time t (seconds)
 function stateAt(W,t){const d=new Date(W.epoch+t*1000),loc=new Date(d.getTime()+W.tz*60000),hour=loc.getUTCHours(),min=loc.getUTCMinutes();
  const jump=W.evs.find(e=>e.k==='jump'&&t>=e.t&&t<e.t+3),la=W.evs.filter(e=>e.k==='launch'&&t>=e.t&&t<e.t+23).pop(),ty=W.evs.filter(e=>e.k==='type'&&t>=e.t&&t<e.t+9).pop();
- const walkers=[];for(const w of W.ws){if(w.m==='hid')continue;const x=walkAt(w,t),mv=t<w.e&&w.v!==0,st=w.m==='run'?25:17.5;
-  walkers.push({c:w.c,x,foot:w.f,d:w.d,still:!mv,ph:mv?((x*w.d/st)%1+1)%1:(t*.45+w.c*.17)%1,hop:jump?Math.abs(Math.sin((t-jump.t)*7+w.c))*9:w.m==='party'?Math.abs(Math.sin(t*6+w.c))*5:0,eat:w.m==='pizza',ask:w.m==='q'&&w.q===0&&!mv})}
+ const walkers=[];for(const w of W.ws){if(w.m==='hid')continue;const x=walkAt(w,t),mv=t<w.e&&w.v!==0,dn=w.m==='dance',beat=t*2+w.c*.25,st=w.m==='run'?25:17.5;
+  walkers.push({c:w.c,x,foot:w.f,d:dn&&Math.floor(beat/4)%2?-w.d:w.d,still:!mv&&!dn,ph:dn?(t+w.c*.17)%1:mv?((x*w.d/st)%1+1)%1:(t*.45+w.c*.17)%1,hop:jump?Math.abs(Math.sin((t-jump.t)*7+w.c))*9:w.m==='party'?Math.abs(Math.sin(t*6+w.c))*5:dn?Math.abs(Math.sin(beat*Math.PI))*3:0,eat:w.m==='pizza',ask:w.m==='q'&&w.q===0&&!mv})}
  const live=W.ms.filter(m=>!m.lost),rows=live.map((m,i)=>{const k=new Date(loc.getTime()+(i+1)*60000);return[two(k.getUTCHours())+':'+two(k.getUTCMinutes()),ascii(m.name)||'SCREEN','GL '+(i%3+1)]});
  if(rows.length>4){const o=Math.floor(t/6)%(rows.length);rows.push(...rows.splice(0,o))}
  {const k=new Date(loc.getTime()+(live.length+1)*60000);if(rows.length<4)rows.push([two(k.getUTCHours())+':'+two(k.getUTCMinutes()),'MOUNTAIN','GL 1'])}

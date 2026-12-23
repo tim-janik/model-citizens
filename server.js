@@ -53,6 +53,7 @@ function decide(w,t,bl){
  const x=SIM.walkAt(w,t),inside=bl.find(([a,b])=>x>a&&x<b);if(inside){if(w.m!=='stuck'){stand(w,1e6,'stuck')}return}
  if(meet&&t<meet.end){if(w.m!=='run'&&w.m!==meet.m){const open=X=>!bl.some(([a,b])=>(a-x)*(a-X)<0),X=(place(meet.f).find(open)??meet.x)+(R()-.5)*170;if(open(X))walkTo(w,Math.max(20,Math.min(W.L-20,X)),'run',112+R()*30);else stand(w,2)}else stand(w,meet.end-t+R()*2,meet.m);return}
  if(x<0||x>W.L){w.m='hid';w.x=x<0?W.L+14:-14;w.t=w.e=t;w.v=0;w.until=t+2.5+R()*6;return}
+ if(w.m==='walk'&&R()<.7&&place('dance').some(X=>Math.abs(X-x)<80)){stand(w,12+R()*18,'dance');return}
  if(w.m==='walk'&&R()<.24){stand(w,1.5+R()*4);return}
  if(w.m!=='walk'&&w.m!=='q'&&R()<.3)w.d=-w.d;
  let X=x+w.d*(90+R()*420);if(X<24)X=-14;if(X>W.L-24)X=W.L+14;

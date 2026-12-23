@@ -145,6 +145,7 @@ Register it in `BLD` and add its key to `ORDER` (earlier is handed out sooner). 
 | `fg(p,S,H)`, `fa(p,S,H,c)` | optional foreground, static and moving, y −26…34. 2D only |
 | `hall:1` | the crowd runs here when a talk starts |
 | `food:1` | the crowd runs here for pizza |
+| `dance:1` | most people who end a walk within 80 mm of the middle stay and dance |
 | `stop:1` | the train stops with its nose 128 mm right of the centre |
 
 Worked example, complete and tested in every look. Insert before `const ORDER` in `web/art.js`:
@@ -199,7 +200,7 @@ Buildings come for free: `solid()` paints `st` at 4 dots/mm and extrudes each co
 
 - Holes in `st` become holes in the building. Avoid stray half-transparent dots around the silhouette.
 - Pixels with red >225, green >170 and blue more than 80 below red **glow**. Lit windows should fall in that range; pale walls should not.
-- `fg` and `fa` are not drawn. Model those props by hand in the `for(const b of B)` block, as for `station`, `hack`, `hut` and `pizza`.
+- `fg` and `fa` are not drawn. Model those props by hand in the `for(const b of B)` block, as for `station`, `hack`, `hut`, `pizza` and `lounge`.
 - Use `S.d3` in `st` to leave out backdrop items such as trees or the sun.
 - Extruded roofs have no slope towards the viewer. For a real one, leave it out of `st` with `S.d3` and add `roof()` or `hip()` after `solid()`, as for `station`, `court` and `hut`. Model heights there are 13 less than in `st`.
 - Set a depth other than 34 in the `solid(b, …)` call if the building needs it. Its third argument is a height above which the front is only a thin gable.
@@ -211,7 +212,7 @@ Full models (`square`, `rocket`) `continue` before `solid()`. Build with `box`, 
 `W`, sent whole on each change: `epoch, tz, v, L` (town length), `ms[]` (`id,name,pos,look,w,h,x0,first,last,lost,blds:[{k,x}]`, with `x` relative to the screen), `train[]` (segments `{t,x,v,a}`), `ws[]` (walkers `{c,f,x,t,v,e,m,d}`: citizen, foot offset, position at `t`, speed until `e`, mode), `evs[]`.
 
 - Train: 96 mm/s, accelerates at 58 mm/s², stops 5.5 s. Walking cycle: 17.5 mm per loop, running 25; match feet to distance, not time.
-- Walker modes: `idle walk toq q stuck run party pizza hid`. T and P set `meet`: everybody runs to the first `hall` or `food` building within reach. The next one has to wait until it is over. A dropped machine is `lost` for 45 s (`--hold`): people queue at its edge and trapped ones stand still. Then the row closes.
+- Walker modes: `idle walk toq q stuck run party pizza dance hid`. T and P set `meet`: everybody runs to the first `hall` or `food` building within reach. The next one has to wait until it is over. A dropped machine is `lost` for 45 s (`--hold`): people queue at its edge and trapped ones stand still. Then the row closes.
 - `layout()` moves people and train into the new coordinates. Anything new that has a world position must pass through `shift()`.
 - Launch: countdown 0–3 s, climb to 9, away to 13, parachute to 21, normal at 23 (`flightY`).
 - Tiny stream: header `TT1\n`, then `u16` width, height, zoom; per picture a `u32` byte count and runs of `[u16 skip][u16 n][n × RGB565]`, little endian. Changing it means changing `tinytown.c` and rebuilding `tinytown-i386`.

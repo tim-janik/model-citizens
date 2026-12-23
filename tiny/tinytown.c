@@ -105,7 +105,7 @@ static void usage(FILE *out, const char *self) {
     "  -i INCHES  Screen diagonal in inches (5 to 90, default 10.2)\n"
     "  -s STYLE   0 chunky (default), 1 16-bit, 2 fine\n"
     "  -b NAME    Request a building (default automatic)\n"
-    "             messe, station, blink, pizza, hack, rocket, court,\n"
+    "             messe, station, blink, pizza, lounge, hack, rocket, court,\n"
     "             square, hut\n"
     "  -f FPS     Frames per second (2 to 30, default 12)\n"
     "  -P PORT    Server port (default 4040)\n"
