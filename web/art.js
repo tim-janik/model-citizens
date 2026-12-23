@@ -250,7 +250,7 @@ function pillar(p,x,w,y,h,n){for(let i=0;y<h-.5;i++,y+=4)p.rr(x,y,w,Math.min(3.5
 function arch(p,{a,b,h,r,w},k0,k1){const q=p.t===0?w*.45:w*.57;for(let k=k0;k<=k1;k++){const t=k/8*Math.PI;p.ell((a+b)/2-((b-a)/2+w*.36)*Math.cos(t),h+(r+w*.36)*Math.sin(t),q,q,stone(k))}}
 function mouth(p,{a,b,y1,h,r}){const m=(a+b)/2,q=(b-a)/2,dark=(d,c)=>{const P=[[a,y1]];for(let i=0;i<=16;i++){const u=a+(b-d-a)*i/16;P.push([u,h+r*Math.sqrt(Math.max(0,1-((u+d-m)/q)**2))])}P.push([b-d,y1]);p.poly(P,c)};
  // the far wall catches a little light, and so does the ground, until it's dark behind the near pillar
- if(p.t>0){dark(0,'#3a3658');dark(q*.3,'#242238');dark(q*.7,'#14131f')}else dark(0,'#14131f')}
+ if(p.t>0){dark(0,'#34333f');dark(q*.3,'#22212c');dark(q*.7,'#14131f')}else dark(0,'#14131f')}
 // the whole mountain; front=true leaves out what the train passes in front of
 function mountain(p,front){const st=p.aa?.5:1/p.s,ex=p.aa?.15:0,end=front?TUN.b:MW,top=u=>Math.max(11.4,ridge(u)+1.6*Math.sin(u*1.9)+1.1*Math.sin(u*4.3));
  // the ground stays visible in front of the mountain and inside both mouths
@@ -260,10 +260,10 @@ function mountain(p,front){const st=p.aa?.5:1/p.s,ex=p.aa?.15:0,end=front?TUN.b:
  const n=p.t===0?10:54;for(let i=0;i<n;i++){const u=rnd(i*7+1)*(MW-6),y=14+rnd(i*11+2)*100,w=p.t===0?4:2+rnd(i)*4,h=p.t===0?1.8:1+rnd(i+5)*2.4,P=[[u,y],[u+w,y+h*.25],[u+w*.8,y+h],[u+w*.15,y+h*.8]];if(inside(P))p.poly(P,i%3?'#3a3a78':'#7775b4')}
  for(let u=0;u<end;u+=st){const T=top(u),c=clamp((T-24)/56)*13*(1+.35*Math.sin(u/2.2)+.2*Math.sin(u*1.3));if(c<.4)continue;p.rect(u,T-c,st+ex,c,'#f4f7ff');if(p.t>0&&c>3)p.rect(u,T-c-1.6,st+ex,1.8,'#bcc4e6')}
  if(front){p.cut(TUN.a,11.5,TUN.b-TUN.a,TUN.h-11.5,TUN.r);p.cut(TUN.b-.1,0,5,140);arch(p,TUN,0,6)}
- else{mouth(p,TUN);p.rect(TUN.a,7.5,4,4.5,'#2b2640');if(p.t>0)p.rect(TUN.a+4,7.5,5,3.4,'#5a5268');pillar(p,TUN.b-.6,TUN.w,TUN.y1,TUN.h,1);arch(p,TUN,0,8)}
+ else{mouth(p,TUN);p.rect(TUN.a,7.5,4,4.5,'#26252f');if(p.t>0)p.rect(TUN.a+4,7.5,5,3.4,'#585762');pillar(p,TUN.b-.6,TUN.w,TUN.y1,TUN.h,1);arch(p,TUN,0,8)}
  pillar(p,TUN.a-TUN.w,TUN.w+.4,TUN.y0,TUN.h,0);
  // tunnel for people on foot. Its near side is in mountSpur, in front of them
- mouth(p,CAVE);(p.t?['#5a5c98','#8f97c8','#b2bfe3']:['#4a4a8c']).forEach((c,i)=>p.rect(CAVE.a+i*2.4,-4,2.5,6,c));pillar(p,CAVE.b-.4,CAVE.w,CAVE.y1,CAVE.h,1);arch(p,CAVE,4,8)}
+ mouth(p,CAVE);(p.t?['#3a3a46','#7c8092','#aab1c6']:['#10131f','#8d96a8']).forEach((c,i)=>p.rect(CAVE.a+i*2.4,-4,2.5,6,c));pillar(p,CAVE.b-.4,CAVE.w,CAVE.y1,CAVE.h,1);arch(p,CAVE,4,8)}
 function mountSpur(p){const st=p.aa?.5:1/p.s,e=CAVE.a-CAVE.w/2;for(let u=0;u<e;u+=st){const top=45-u*.7+1.6*Math.sin(u*1.4),foot=-12+u*.7+1.2*Math.sin(u*1.1);p.rect(u,foot,st+(p.aa?.15:0),top-foot,'#4a4a8c')}
  for(let i=0;i<9;i++)p.rect(rnd(i*3)*(e-3),-6+rnd(i*5+1)*42,2.6,1.6,i%2?'#3a3a78':'#6a68a8');p.ell(3,-12,9,2.8,'#f4f7ff');
  pillar(p,CAVE.a-CAVE.w,CAVE.w+.4,CAVE.y0,CAVE.h,0);arch(p,CAVE,0,4)}
