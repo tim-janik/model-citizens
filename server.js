@@ -104,7 +104,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://x'),p
    if(p==='/key'&&m){key(m.id,o.k,o.x,o.y);return json({})}
    if(p==='/leave'&&m){m.gone=now()+1.5;return json({})}
    res.writeHead(404);res.end()})}
- if(p==='/row')return json({ms:row().map(m=>({id:m.id,name:m.name,pos:m.pos,look:m.look,lost:!!m.lost})),blds:ART.ORDER.map(k=>[k,ART.BLD[k].n])});
+ if(p==='/row')return json({ms:row().filter(m=>!m.gone).map(m=>({id:m.id,name:m.name,pos:m.pos,look:m.look,lost:!!m.lost})),blds:ART.ORDER.map(k=>[k,ART.BLD[k].n])});
  if(p==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-store','x-accel-buffering':'no'});req.socket.setNoDelay(true);const m=join(u.searchParams,res);if(!m){res.end();return}
   res.write('event: you\ndata: '+JSON.stringify({id:m.id,pos:m.pos,v:version()})+'\n\n');send();req.on('close',()=>{if(m.res===res&&!m.gone)drop(m,'connection closed')});return}
  const f=FILES[p];if(!f){res.writeHead(404);return res.end('not here')}
