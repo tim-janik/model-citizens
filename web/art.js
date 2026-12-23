@@ -226,10 +226,11 @@ function smoke(p,S,t,X){ // X(t) = nose in world mm; puffs stay where they were 
   const r=(2.6+7*Math.sqrt(u))*(u>.6?1-(u-.6)/.42:1);p.ell(x,y,r,r,'#c9bcd6');p.ell(x+r*.18,y+r*.22,r*.78,r*.76,'#fff6ee')}}
 
 // ---------- backdrop
+const moon=S=>S.H>150&&{x:S.w*.16,y:S.H-28,r:11,c:'#fff0c4'};
 function skyS(p,S){const[W,H]=S.px,g=p.g;if(p.aa){for(let y=0;y<H;y++){g.fillStyle=skyAt((p.oy-y)/p.s);g.fillRect(0,y,W,1)}}
  else{const step=p.t===0?14:p.t===1?9:4.5;for(let y=0;y<H;y++){const mm=(p.oy-y-.5)/p.s;if(mm<0)break;const lo=Math.floor(mm/step)*step,f=(mm-lo)/step,a=p.c(skyAt(lo)),b=p.c(skyAt(lo+step));g.fillStyle=a;g.fillRect(0,y,W,1);g.fillStyle=b;if(a!==b)for(let x=0;x<W;x++)if(clamp((f-.25)*2)>BAY[(y&3)*4+(x&3)])g.fillRect(x,y,1,1)}}
  const n=Math.round(S.w/7);for(let i=0;i<n;i++){const y=114+rnd(i*5+2)*Math.max(20,S.H-114);if(y<S.H)p.rect(rnd(i*3+S.x0)*S.w,y,p.aa?.5:.1,p.aa?.5:.1,i%4?'#b9b6e6':'#ffffff')}
- if(S.H>150){const x=S.w*.16;p.ell(x,S.H-28,11,11,'#fff0c4');p.ell(x+5,S.H-25,10,10,skyAt(S.H-26))}}
+ const m=!S.d3&&moon(S);if(m){p.ell(m.x,m.y,m.r,m.r,m.c);p.ell(m.x+5,m.y+3,m.r-1,m.r-1,skyAt(S.H-26))}} // 3D adds its own, in focus
 function groundS(p,S){const W=S.w;
  p.rect(0,-BOT,W,BOT+14,'#e6ecfa');p.rect(0,7.5,W,4,'#8d8496');
  const st=p.t===0?4/p.s:5;for(let x=-(S.x0%st+st)%st;x<W;x+=st)p.rect(x,9.2,st*.5,1.6,'#5c4650');
@@ -454,6 +455,6 @@ function drawView(v,g,c){const S=v.S,[W,H]=S.px,t=c.t,p=new Pen(g,S.tier).at(0,M
  const n=Math.round(S.w*S.h/(p.t===0?1100:420)*(c.storm?4:1)),wind=c.storm?70:0;for(let i=0;i<n;i++){const k=9+rnd(i+9)*14,yy=S.h+12,y=((rnd(i*7+S.x0)*yy-k*(c.storm?3:1)*t)%yy+yy)%yy-BOT-4,x=((rnd(i*13+S.x0*3)*S.w+4*Math.sin(t*(.4+i%3*.2)+i)-wind*t*(.7+rnd(i)*.6))%S.w+S.w)%S.w;
   if(p.aa){g.globalAlpha=.35+.5*rnd(i);const r=.3+.5*rnd(i*3);g.fillStyle='#ffffff';g.beginPath();g.arc(p.X(x),p.Y(y),r*p.s,0,7);g.fill()}else p.rect(x,y,.1,.1,'#ffffff')}g.globalAlpha=1}
 const ALL=CIT.concat(RES);
-const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,SPR,hillsS:hills,skyS,TUN};
+const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,SPR,hillsS:hills,skyS,moon,TUN};
 if(typeof module!=='undefined'&&module.exports)module.exports=A;else root.ART=A;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -18,8 +18,11 @@ function make(o){
  sc.add(new THR.HemisphereLight('#aab8ff','#c98f86',1.15));
  const sun=new THR.DirectionalLight('#ffc08a',2.5);sun.position.set(CX-260,210,230);sun.target.position.set(CX,0,-60);sc.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const hw=S.w/2+90;Object.assign(sun.shadow.camera,{left:-hw,right:hw,top:210,bottom:-160,near:10,far:900});sun.shadow.bias=-.0006;sun.shadow.normalBias=.5;sun.shadow.radius=4;O.sun=sun;
  const rim=new THR.DirectionalLight('#8f7bff',.7);rim.position.set(CX+200,120,-200);sc.add(rim);
- // backdrop: the 2D sky and hills, slightly out of focus
- {const k=3,c=mkCanvas(Math.round(S.w*k),Math.round(S.h*k)),g=c.getContext('2d'),P=new Pen(g,3).at(0,c.height-BOT*k,k),SS={...S,px:[c.width,c.height]};A.skyS(P,SS);A.hillsS(P,SS);const b=mkCanvas(c.width,c.height),q=b.getContext('2d');q.drawImage(c,0,0);q.filter='blur(3px)';q.drawImage(c,0,0);q.filter='none';const t=new THR.CanvasTexture(b);t.colorSpace=THR.SRGBColorSpace;sc.background=t}
+ // backdrop: the 2D sky and hills, slightly out of focus. The moon is drawn sharp on top
+ {const k=clamp(S.px[0]/S.w,3,5),c=mkCanvas(Math.round(S.w*k),Math.round(S.h*k)),g=c.getContext('2d'),P=new Pen(g,3).at(0,c.height-BOT*k,k),SS={...S,px:[c.width,c.height]};A.skyS(P,SS);A.hillsS(P,SS);const b=mkCanvas(c.width,c.height),q=b.getContext('2d');q.drawImage(c,0,0);q.filter=`blur(${k}px)`;q.drawImage(c,0,0);q.filter='none';
+  const m=A.moon(S);if(m){g.clearRect(0,0,c.width,c.height);P.ell(m.x,m.y,m.r,m.r,m.c);g.globalCompositeOperation='destination-out';P.ell(m.x+5,m.y+3,m.r-1,m.r-1,m.c);q.drawImage(c,0,0)}
+  const t=new THR.CanvasTexture(b);t.generateMipmaps=false;t.minFilter=THR.LinearFilter; // or WebGL 1 shrinks it to a power of two
+  t.colorSpace=THR.SRGBColorSpace;sc.background=t}
  // ground
  {const w=S.w+320,g=new THR.PlaneGeometry(w,560,Math.round(w/8),70);g.rotateX(-Math.PI/2);const P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)+CX+S.x0,z=P.getZ(i)-190;const k=clamp((-z-150)/110),q=clamp((-z-285)/60);let y=k*k*(24+13*Math.sin(x/47+1)+7*Math.sin(x/19+z/40))-q*150+(z<-60||z>14?1.6*Math.sin(x/17+z/9)+1.2*Math.sin(x/7-z/13):0);if(z>14)y=Math.min(y,1)-.6;P.setY(i,y-1.2)}g.computeVertexNormals();add(g,M('#eef2ff',{flat:1,m:{roughness:.95}}),CX,0,-190)}
  box(CX,-1,0,S.w+160,1.1,15,'#c9d3ee');const KT=1/(D/(D+45*Math.cos(TH)));O.KT=KT;O.CX=CX;
