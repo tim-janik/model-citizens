@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Model Citizens server. No packages needed: node server.js [--port 4040] [--host 0.0.0.0]
 'use strict';
-const http=require('http'),fs=require('fs'),path=require('path'),os=require('os');
+const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path'),os=require('os');
 const SIM=require('./web/sim.js'),ART=require('./web/art.js');
 const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i>0?process.argv[i+1]:d};
 const PORT=+arg('port',4040),HOST=arg('host','0.0.0.0');
@@ -93,6 +93,8 @@ function join(q,res){const id=String(q.get('id')||'').replace(/[^\w-]/g,'').slic
  m.seen=t;m.lost=0;m.gone=0;m.res=res;if(!back||was!==JSON.stringify([m.pos,m.w,m.h,m.want,m.look,m.name,0])){layout();log(`${m.name} ${back?'is back':'joined'} at position ${m.pos}, ${Math.round(m.w)} x ${Math.round(m.h)} mm`)}return m}
 
 const FILES={'/':['index.html','text/html'],'/client.js':['client.js','text/javascript'],'/art.js':['art.js','text/javascript'],'/art3d.js':['art3d.js','text/javascript'],'/sim.js':['sim.js','text/javascript'],'/three.min.js':['three.min.js','text/javascript'],'/tiny/tinytown.c':['../tiny/tinytown.c','text/plain'],'/tiny/tinytown-i386':['../tiny/tinytown-i386','application/octet-stream']};
+// fingerprint of the files a page is made of. Pages compare it when they connect, and reload if theirs is old
+const version=()=>{const h=crypto.createHash('sha1');for(const[f]of Object.values(FILES))if(!f.startsWith('..'))try{h.update(f).update(fs.readFileSync(path.join(__dirname,'web',f)))}catch{}return h.digest('hex').slice(0,12)};
 const body=(req,f)=>{let s='';req.on('data',d=>{s+=d;if(s.length>4000)req.destroy()});req.on('end',()=>{let o={};try{o=JSON.parse(s)||{}}catch{}f(o)})};
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://x'),p=u.pathname;
  const json=o=>{res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(o))};
@@ -104,9 +106,9 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://x'),p
    res.writeHead(404);res.end()})}
  if(p==='/row')return json({ms:row().map(m=>({id:m.id,name:m.name,pos:m.pos,look:m.look,lost:!!m.lost})),blds:ART.ORDER.map(k=>[k,ART.BLD[k].n])});
  if(p==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-store','x-accel-buffering':'no'});req.socket.setNoDelay(true);const m=join(u.searchParams,res);if(!m){res.end();return}
-  res.write('event: you\ndata: '+JSON.stringify({id:m.id,pos:m.pos})+'\n\n');send();req.on('close',()=>{if(m.res===res&&!m.gone)drop(m,'connection closed')});return}
+  res.write('event: you\ndata: '+JSON.stringify({id:m.id,pos:m.pos,v:version()})+'\n\n');send();req.on('close',()=>{if(m.res===res&&!m.gone)drop(m,'connection closed')});return}
  const f=FILES[p];if(!f){res.writeHead(404);return res.end('not here')}
- fs.readFile(path.join(__dirname,'web',f[0]),(e,d)=>{if(e){res.writeHead(404);return res.end('missing '+f[0])}res.writeHead(200,{'content-type':f[1]+'; charset=utf-8','cache-control':'no-cache'});res.end(d)})});
+ fs.readFile(path.join(__dirname,'web',f[0]),(e,d)=>{if(e){res.writeHead(404);return res.end('missing '+f[0])}res.writeHead(200,{'content-type':f[1]+'; charset=utf-8','cache-control':'no-cache'});res.end(p==='/'?String(d).replace('<html',`<html data-v="${version()}"`):d)})});
 let TINY=()=>false;try{TINY=require('./tiny/feed.js')({M,W:()=>W,join,drop,key,now,log,send,SIM,ART})}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
 server.requestTimeout=0; // the tiny client keeps one request open for days
 server.on('error',e=>{console.error(e.code==='EADDRINUSE'?`Port ${PORT} is taken. Try: node server.js --port ${PORT+1}`:e.message);process.exit(1)});
