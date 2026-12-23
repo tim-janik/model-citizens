@@ -127,7 +127,7 @@ Reuse these before adding a hue. Derive shades with `dk(c)`, which mixes toward 
 
 Helpers inside `art.js`: `rnd(n)` 0…1, `clamp`, `mix(a,b,t)`, `dk`, `lt`, `RES` (residents), `CIT` (named citizens).
 
-State `c` handed to `an` and `fa`: `t` seconds, `X(t)` train nose in world mm or `null`, `hour`, `min`, `clock`, `rows` (departures), `launch` (seconds since the countdown began, or `null`), `word` (typed text), `party` (talk is on), `storm`, `ducks`, `walkers`.
+State `c` handed to `an` and `fa`: `t` seconds, `X(t)` train nose in world mm or `null`, `hour`, `min`, `clock`, `rows` (departures), `launch` (seconds since the countdown began, or `null`), `word` (typed text), `party` (talk is on), `pizza` (people eat at the pizza corner), `storm`, `ducks`, `walkers`.
 
 `SPR` caches sprites. A key must contain everything that changes the picture, always including `p.t` and `p.s.toFixed(3)`.
 
@@ -144,6 +144,7 @@ Register it in `BLD` and add its key to `ORDER` (earlier is handed out sooner). 
 | `an(p,S,H,c)` | moving part, every frame |
 | `fg(p,S,H)`, `fa(p,S,H,c)` | optional foreground, static and moving, y −26…34. 2D only |
 | `hall:1` | the crowd runs here when a talk starts |
+| `food:1` | the crowd runs here for pizza |
 | `stop:1` | the train stops with its nose 128 mm right of the centre |
 
 Worked example, complete and tested in every look. Insert before `const ORDER` in `web/art.js`:
@@ -188,7 +189,7 @@ Add a case to `car()`, an offset to `COFF` (cars are 66 mm apart), raise `TRAINL
 3. Draw it in `drawView` or a building's `an`, **and** in `draw` in `art3d.js`.
 4. Add the key to the lists in `index.html` and `README.md`.
 
-Taken: D, T, L, J, S, F2 and F9. Every letter or digit also appears in the tower windows. The tiny client forwards only letters, digits, `!` and `?`.
+Taken: D, T, P, L, J, S, F2 and F9. Every letter or digit also appears in the tower windows. The tiny client forwards only letters, digits, `!` and `?`.
 
 ## 8. 3D
 
@@ -198,7 +199,7 @@ Buildings come for free: `solid()` paints `st` at 4 dots/mm and extrudes each co
 
 - Holes in `st` become holes in the building. Avoid stray half-transparent dots around the silhouette.
 - Pixels with red >225, green >170 and blue more than 80 below red **glow**. Lit windows should fall in that range; pale walls should not.
-- `fg` and `fa` are not drawn. Model those props by hand in the `for(const b of B)` block, as for `station`, `hack` and `hut`.
+- `fg` and `fa` are not drawn. Model those props by hand in the `for(const b of B)` block, as for `station`, `hack`, `hut` and `pizza`.
 - Use `S.d3` in `st` to leave out backdrop items such as trees or the sun.
 - Extruded roofs have no slope towards the viewer. For a real one, leave it out of `st` with `S.d3` and add `roof()` or `hip()` after `solid()`, as for `station`, `court` and `hut`. Model heights there are 13 less than in `st`.
 - Set a depth other than 34 in the `solid(b, …)` call if the building needs it. Its third argument is a height above which the front is only a thin gable.
@@ -210,7 +211,7 @@ Full models (`square`, `rocket`) `continue` before `solid()`. Build with `box`, 
 `W`, sent whole on each change: `epoch, tz, v, L` (town length), `ms[]` (`id,name,pos,look,w,h,x0,first,last,lost,blds:[{k,x}]`, with `x` relative to the screen), `train[]` (segments `{t,x,v,a}`), `ws[]` (walkers `{c,f,x,t,v,e,m,d}`: citizen, foot offset, position at `t`, speed until `e`, mode), `evs[]`.
 
 - Train: 96 mm/s, accelerates at 58 mm/s², stops 5.5 s. Walking cycle: 17.5 mm per loop, running 25; match feet to distance, not time.
-- Walker modes: `idle walk toq q stuck run party hid`. A dropped machine is `lost` for 45 s (`--hold`): people queue at its edge and trapped ones stand still. Then the row closes.
+- Walker modes: `idle walk toq q stuck run party pizza hid`. T and P set `meet`: everybody runs to the first `hall` or `food` building within reach. The next one has to wait until it is over. A dropped machine is `lost` for 45 s (`--hold`): people queue at its edge and trapped ones stand still. Then the row closes.
 - `layout()` moves people and train into the new coordinates. Anything new that has a world position must pass through `shift()`.
 - Launch: countdown 0–3 s, climb to 9, away to 13, parachute to 21, normal at 23 (`flightY`).
 - Tiny stream: header `TT1\n`, then `u16` width, height, zoom; per picture a `u32` byte count and runs of `[u16 skip][u16 n][n × RGB565]`, little endian. Changing it means changing `tinytown.c` and rebuilding `tinytown-i386`.
@@ -225,11 +226,11 @@ Real screens are rarely a whole number of mm high, so keep the odd 155.7.
 <!doctype html><meta charset="utf-8"><title>sheet</title><style>body{margin:0;background:#fff;font:12px sans-serif}canvas{display:block}div{display:inline-block;margin:4px;vertical-align:bottom}</style><body>
 <script src="art.js"></script><script src="three.min.js"></script><script src="art3d.js"></script>
 <script>
-// sheet.html?k=messe&t=7&end=first|last&launch=5&nose=150&party=1   one building, every style, three screen heights
+// sheet.html?k=messe&t=7&end=first|last&launch=5&nose=150&party=1&pizza=1   one building, every style, three screen heights
 const Q=new URLSearchParams(location.search),k=Q.get('k')||'messe',T=+(Q.get('t')||7),end=Q.get('end'),PPM=[.57,1.22,2.08,4,4],W=260,X0=300;
 const num=n=>Q.has(n)?+Q.get(n):null,nose=num('nose');
-const st={t:T,L:1400,X:q=>nose===null?null:X0+nose+(q-T)*96,hour:20,min:40,clock:'20:40',rows:[['20:41','X61','GL 1'],['20:42','X200','GL 2']],launch:num('launch'),word:Q.get('word')||'',party:Q.has('party'),ducks:[],storm:Q.has('storm'),
- walkers:(Q.get('c')||'0,5,2,3,11').split(',').map((c,i)=>({c:+c,x:X0+50+i*42,foot:i%3-1,d:i%2?-1:1,still:i===3,ph:.13+i*.2,hop:0}))};
+const st={t:T,L:1400,X:q=>nose===null?null:X0+nose+(q-T)*96,hour:20,min:40,clock:'20:40',rows:[['20:41','X61','GL 1'],['20:42','X200','GL 2']],launch:num('launch'),word:Q.get('word')||'',party:Q.has('party'),pizza:Q.has('pizza'),ducks:[],storm:Q.has('storm'),
+ walkers:(Q.get('c')||'0,5,2,3,11').split(',').map((c,i)=>({c:+c,x:X0+50+i*42,foot:i%3-1,d:i%2?-1:1,still:i===3,ph:.13+i*.2,hop:0,eat:Q.has('pizza')}))};
 for(const h of[127,155.7,211])for(const look of[0,1,2,3,4]){
  const s=PPM[look],px=[Math.round(W*s),Math.round(h*s)],o={w:W,h,px,tier:Math.min(3,look),x0:X0,first:end==='first',last:end==='last',blds:ART.BLD[k]?[{k,x:end==='first'?160:end==='last'?100:130}]:[]};
  const c=ART.mkCanvas(...px),g=c.getContext('2d'),box=document.createElement('div');

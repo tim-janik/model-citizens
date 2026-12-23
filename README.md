@@ -30,7 +30,7 @@ To start without the form:
 | 3 | Smooth 2D | X200, X220 |
 | 4 | 3D | X220 and newer; switches to style 3 by itself if there is no 3D |
 
-More: `&bld=messe` (station, blink, hack, rocket, court, square, hut) picks the building, `&fps=15` slows it down.
+More: `&bld=messe` (station, blink, pizza, hack, rocket, court, square, hut) picks the building, `&fps=15` slows it down.
 F2 shows frames per second. F9 opens the settings, and F9 there moves back in.
 
 ## Join without a browser (32-bit machines, 1 GB or much less)
@@ -52,7 +52,8 @@ For offline builds, install GCC multilib or Zig first, or let `uv` cache Zig whi
 
 ## Keys, on any machine
 
-D rubber ducks, T a talk starts, L the rocket house takes off, J everybody jumps, S snowstorm.
+D rubber ducks, T a talk starts, P everybody runs to have a pizza, L the rocket house takes off,
+J everybody jumps, S snowstorm.
 Letters and digits also light up in the windows of the tower. A click drops one duck.
 
 ## What happens when a machine goes away

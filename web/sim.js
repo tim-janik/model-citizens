@@ -11,10 +11,10 @@ const two=n=>String(n).padStart(2,'0');
 function stateAt(W,t){const d=new Date(W.epoch+t*1000),loc=new Date(d.getTime()+W.tz*60000),hour=loc.getUTCHours(),min=loc.getUTCMinutes();
  const jump=W.evs.find(e=>e.k==='jump'&&t>=e.t&&t<e.t+3),la=W.evs.filter(e=>e.k==='launch'&&t>=e.t&&t<e.t+23).pop(),ty=W.evs.filter(e=>e.k==='type'&&t>=e.t&&t<e.t+9).pop();
  const walkers=[];for(const w of W.ws){if(w.m==='hid')continue;const x=walkAt(w,t),mv=t<w.e&&w.v!==0,st=w.m==='run'?25:17.5;
-  walkers.push({c:w.c,x,foot:w.f,d:w.d,still:!mv,ph:mv?((x*w.d/st)%1+1)%1:(t*.45+w.c*.17)%1,hop:jump?Math.abs(Math.sin((t-jump.t)*7+w.c))*9:w.m==='party'?Math.abs(Math.sin(t*6+w.c))*5:0,ask:w.m==='q'&&w.q===0&&!mv})}
+  walkers.push({c:w.c,x,foot:w.f,d:w.d,still:!mv,ph:mv?((x*w.d/st)%1+1)%1:(t*.45+w.c*.17)%1,hop:jump?Math.abs(Math.sin((t-jump.t)*7+w.c))*9:w.m==='party'?Math.abs(Math.sin(t*6+w.c))*5:0,eat:w.m==='pizza',ask:w.m==='q'&&w.q===0&&!mv})}
  const live=W.ms.filter(m=>!m.lost),rows=live.map((m,i)=>{const k=new Date(loc.getTime()+(i+1)*60000);return[two(k.getUTCHours())+':'+two(k.getUTCMinutes()),ascii(m.name)||'SCREEN','GL '+(i%3+1)]});
  if(rows.length>4){const o=Math.floor(t/6)%(rows.length);rows.push(...rows.splice(0,o))}
  {const k=new Date(loc.getTime()+(live.length+1)*60000);if(rows.length<4)rows.push([two(k.getUTCHours())+':'+two(k.getUTCMinutes()),'MOUNTAIN','GL 1'])}
- return{t,L:W.L,X:q=>trainAt(W.train,q),walkers,rows,hour,min,clock:two(hour)+':'+two(min),launch:la?t-la.t:null,word:ty?ty.s:'',party:W.ws.some(w=>w.m==='party'),ducks:W.evs.filter(e=>e.k==='duck'&&t<e.t+17),storm:W.evs.some(e=>e.k==='storm'&&t>=e.t&&t<e.t+12)}}
+ return{t,L:W.L,X:q=>trainAt(W.train,q),walkers,rows,hour,min,clock:two(hour)+':'+two(min),launch:la?t-la.t:null,word:ty?ty.s:'',party:W.ws.some(w=>w.m==='party'),pizza:W.ws.some(w=>w.m==='pizza'),ducks:W.evs.filter(e=>e.k==='duck'&&t<e.t+17),storm:W.evs.some(e=>e.k==='storm'&&t>=e.t&&t<e.t+12)}}
 const A={segAt,trainAt,trainV,walkAt,stateAt,ascii};if(typeof module!=='undefined'&&module.exports)module.exports=A;else root.SIM=A;
 })(typeof globalThis!=='undefined'?globalThis:this);

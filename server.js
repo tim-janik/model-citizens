@@ -27,7 +27,7 @@ function layout(){const old=W.ms,list=row();let x=0;const used=new Set(list.map(
  const t=now(),nose=SIM.trainAt(W.train,t);
  for(const w of W.ws){const cur=SIM.walkAt(w,t),nx=shift(cur);w.x=nx;w.t=t;w.v=0;w.e=t;if(w.m!=='hid')w.m='idle';w.until=t+.05+R()*.6}
  if(nose!==null){const v=SIM.trainV(W.train,t),d=shift(Math.min(nose,W.L))-Math.min(nose,W.L),past=W.train.filter(s=>s.t<=t).map(s=>({...s,x:s.x+d}));planTrain(past,t,nose+d,Math.max(v,0),ms,L)}
- W.ms=ms;W.L=L;W.v++;people();return shift}
+ if(meet)meet.x=shift(meet.x);W.ms=ms;W.L=L;W.v++;people();return shift}
 
 // ---------- train: comes out of the left mountain, stops at stations, leaves through the right one
 const VT=96,ACC=58;
@@ -46,11 +46,12 @@ function people(){const n=M.size?Math.min(ART.ALL.length,Math.round(4+W.L/130)):
 const blocks=()=>W.ms.filter(m=>m.lost).map(m=>[m.x0-GAP/2,m.x0+m.w+GAP/2]);
 function walkTo(w,X,m,sp){const t=now(),x=SIM.walkAt(w,t),dx=X-x;w.x=x;w.t=t;if(Math.abs(dx)<.5){w.v=0;w.e=t;w.m=m;return}w.d=dx>0?1:-1;w.v=w.d*(sp||SPEED(w.c));w.e=t+Math.abs(dx)/Math.abs(w.v);w.m=m;w.until=w.e}
 function stand(w,s,m='idle'){const t=now();w.x=SIM.walkAt(w,t);w.t=w.e=t;w.v=0;w.m=m;w.until=t+s}
-let talk=null;
+let meet=null; // everybody runs to a building with the field f, or to x. Those who are there are in mode m until the end
+const place=f=>W.ms.flatMap(m=>m.lost?[]:m.blds.filter(b=>ART.BLD[b.k][f]).map(b=>m.x0+b.x)); // middles of the buildings that have the field f
 function decide(w,t,bl){
  if(w.m==='hid'){w.d=w.x<W.L/2?1:-1;w.x=w.d>0?-14:W.L+14;w.t=w.e=t;const b=bl.find(([a,b])=>w.x>a-1&&w.x<b+1||(w.d>0?a<20:b>W.L-20));if(b){w.until=t+3;return}walkTo(w,w.x+w.d*(80+R()*260),'walk');return}
  const x=SIM.walkAt(w,t),inside=bl.find(([a,b])=>x>a&&x<b);if(inside){if(w.m!=='stuck'){stand(w,1e6,'stuck')}return}
- if(talk&&t<talk.end){if(w.m!=='run'&&w.m!=='party'){const X=talk.x+(R()-.5)*170;if(!bl.some(([a,b])=>(a-x)*(a-X)<0))walkTo(w,Math.max(20,Math.min(W.L-20,X)),'run',112+R()*30);else stand(w,2)}else stand(w,talk.end-t+R()*2,'party');return}
+ if(meet&&t<meet.end){if(w.m!=='run'&&w.m!==meet.m){const open=X=>!bl.some(([a,b])=>(a-x)*(a-X)<0),X=(place(meet.f).find(open)??meet.x)+(R()-.5)*170;if(open(X))walkTo(w,Math.max(20,Math.min(W.L-20,X)),'run',112+R()*30);else stand(w,2)}else stand(w,meet.end-t+R()*2,meet.m);return}
  if(x<0||x>W.L){w.m='hid';w.x=x<0?W.L+14:-14;w.t=w.e=t;w.v=0;w.until=t+2.5+R()*6;return}
  if(w.m==='walk'&&R()<.24){stand(w,1.5+R()*4);return}
  if(w.m!=='walk'&&w.m!=='q'&&R()<.3)w.d=-w.d;
@@ -62,9 +63,9 @@ function tick(){const t=now();let dirty=false;
  for(const m of M.values()){if(!m.lost&&t-m.seen>7)drop(m,'no answer');if(m.gone&&t>m.gone){M.delete(m.id);log(`${m.name} left`);layout();send();return}if(m.lost&&t-m.lost>HOLD){M.delete(m.id);log(`${m.name} was away for ${HOLD} s, closing the gap`);layout();send();return}}
  if(W.ms.length){const bl=blocks();
   for(const w of W.ws){if((w.m==='q'||w.m==='stuck')&&!(w.m==='q'?bl.length:bl.some(([a,b])=>w.x>a&&w.x<b))){w.until=t+(w.q||0)*.35;w.m='idle2'}if(w.m==='toq'&&t>=w.e){stand(w,1e6,'q');dirty=true;continue}
-   if(w.m==='run'&&t>=w.e&&talk){stand(w,Math.max(.5,talk.end-t+R()*2),'party');dirty=true;continue}
+   if(w.m==='run'&&t>=w.e&&meet){stand(w,Math.max(.5,meet.end-t+R()*2),meet.m);dirty=true;continue}
    if(t>=w.until&&(t>=w.e||w.m==='hid')){decide(w,t,bl);dirty=true}}
-  if(talk&&t>talk.end+3)talk=null;
+  if(meet&&t>meet.end+3)meet=null;
   if(t>nextTrain&&SIM.trainAt(W.train,t)===null){planTrain([],t,-6,VT,W.ms,W.L);dirty=true}}
  const n=W.evs.length;W.evs=W.evs.filter(e=>t<e.t+30);if(dirty||n!==W.evs.length)send()}
 setInterval(tick,100);
@@ -76,7 +77,9 @@ function key(id,k,x,y){const m=W.ms.find(m=>m.id===id);if(!m)return;k=String(k||
  if(k==='d')EV('duck',{n:34,x:m.x0+6,w:m.w-12,seed:Math.floor(R()*9e4)});
  else if(k==='j')EV('jump');else if(k==='s')EV('storm');
  else if(k==='l'){if(!W.evs.some(e=>e.k==='launch'&&t<e.t+24))EV('launch')}
- else if(k==='t'&&!talk){const h=W.ms.flatMap(q=>q.lost?[]:q.blds.filter(b=>ART.BLD[b.k].hall).map(b=>q.x0+b.x))[0]??(m.x0+m.w/2);talk={x:h,end:t+13+W.L/240};for(const w of W.ws)if(w.m!=='hid'&&w.m!=='stuck'){stand(w,R()*.7)}}
+ else if((k==='t'||k==='p')&&!meet){const f=k==='t'?'hall':'food',x=place(f)[0]??(m.x0+m.w/2);
+  meet=k==='t'?{f,x,end:t+13+W.L/240,m:'party'}:{f,x,end:t+13+Math.max(x,W.L-x)/112,m:'pizza'}; // the slowest one gets a pizza, too
+  for(const w of W.ws)if(w.m!=='hid'&&w.m!=='stuck'){stand(w,R()*.7)}}
  if(/^[a-z0-9!?]$/.test(k)){const l=W.evs.filter(e=>e.k==='type').pop();EV('type',{s:((l&&t<l.t+4?l.s:'')+k.toUpperCase()).slice(-12)})}
  send()}
 
