@@ -142,7 +142,9 @@ O.beacon=ball(0,88,0,2,M('#ff6a5a',{e:'#ff3a2a',ei:2}),T)}
   // boulders at its foot
   for(const[u,y,z,r]of[[1,2,30,8],[-10,3,31,10],[9,0,24,4]]){const k=add(new THR.IcosahedronGeometry(r,0),M('#b0a6c4',{flat:1}),e+f*u,y,z);k.rotation.set(r,u,z)}}
  // lamps
- O.lamps=[];for(const b of B)for(const d of[-1,1]){const x=b.x+d*Math.min(BLD[b.k].w*.46,S.w/2-9);if((S.first&&x<86)||(S.last&&x>S.w-86)||O.lamps.some(l=>Math.abs(l-x)<40))continue;O.lamps.push(x);const z=-22;cyl(x,-1,z,.8,1,40,'#2b2640');cyl(x,-1,z,2.4,3,2,'#2b2640');ball(x,42,z,3,M('#ffe9a8',{e:'#ffcf6a',ei:2.4}));cyl(x,44.2,z,.6,3.6,2.4,'#2b2640');if(O.lamps.length<4){const l=new THR.PointLight('#ffb85a',900,90,1.7);l.position.set(x,38,z+6);sc.add(l)}}
+ // unlit colours, since tone mapping bleaches bright yellow to white
+ const bulb=new THR.MeshBasicMaterial({color:'#ffd772',toneMapped:false,fog:false}),halo=(()=>{const c=mkCanvas(64,64),g=c.getContext('2d'),G=g.createRadialGradient(32,32,0,32,32,32);G.addColorStop(0,'rgba(255,200,90,.75)');G.addColorStop(.4,'rgba(255,190,80,.27)');G.addColorStop(1,'rgba(255,180,70,0)');g.fillStyle=G;g.fillRect(0,0,64,64);const t=new THR.CanvasTexture(c);t.colorSpace=THR.SRGBColorSpace;return new THR.SpriteMaterial({map:t,toneMapped:false,fog:false,depthWrite:false})})();
+ O.lamps=[];for(const b of B)for(const d of[-1,1]){const x=b.x+d*Math.min(BLD[b.k].w*.46,S.w/2-9);if((S.first&&x<86)||(S.last&&x>S.w-86)||O.lamps.some(l=>Math.abs(l-x)<40))continue;O.lamps.push(x);const z=-22;cyl(x,-1,z,.8,1,40,'#2b2640');cyl(x,-1,z,2.4,3,2,'#2b2640');ball(x,42,z,3,bulb).castShadow=false;{const s=new THR.Sprite(halo);s.position.set(x,42,z-4);s.scale.set(40,40,1);s.renderOrder=3;sc.add(s)}cyl(x,44.2,z,.6,3.6,2.4,'#2b2640');if(O.lamps.length<4){const l=new THR.PointLight('#ff9a2e',1500,90,1.7);l.position.set(x,38,z+6);sc.add(l)}}
  // ---- people
  const man=(c)=>{const g=new THR.Group(),k=24/29*(c.kid?.78:1);g.scale.setScalar(k);const o={g,c};
   const pl=(h,r=.6)=>M(h,{m:{roughness:r}});
