@@ -34,24 +34,42 @@ function make(o){
   box(w*.24,h+w*.2,-d*.1,6,w*.5,6,'#a5482f',g);box(w*.24,h+w*.7,-d*.1,7.4,2,7.4,'#f7f9ff',g);
   for(const k of[-1,1])for(const yy of[h*.22,h*.62]){if(k===1&&yy<h*.4){box(k*w*.25,0,d/2,8,h*.42,1.4,'#7a2a2a',g);continue}box(k*w*.25,yy,d/2,w*.2,h*.2,1,winM,g);box(k*w*.25,yy-1.6,d/2+.6,w*.26,1.6,2,'#f7f9ff',g);box(k*w*.25,yy,d/2+.6,.8,h*.2,.6,'#4a2c34',g)}
   ball(0,h+w*.26,d/2+3,3.4,winM,g,1,1,.2);for(const k of[-1,1])box(k*(w/2-.8),0,d/2+.1,1.8,h,1.2,'#4a2c34',g);box(0,h*.49,d/2+.1,w,1.8,1.2,'#4a2c34',g);return g}; const ddd=(P,x,y,z,k)=>{const g=new THR.Group();g.position.set(x,y,z);g.scale.setScalar(k);P.add(g);const Y=M('#ffc93c',{m:{roughness:.35}});ball(0,6.4,0,6.2,Y,g,1.6,1,1.25);const tl=add(new THR.ConeGeometry(4,8,16),Y,-9,9.6,0,g);tl.rotation.z=.9;ball(5.6,15.6,0,5.5,Y,g);const bk=ball(11,14.4,0,2.6,M('#e8632c',{m:{roughness:.4}}),g,1.2,.5,1.2);for(const s of[-1,1]){ball(9,17.2,s*2.9,1.05,M('#1c1828',{m:{roughness:.2}}),g);ball(-1,7.6,s*6.6,4.4,M('#f4b32a',{m:{roughness:.4}}),g,1.25,.8,.35)}return g};
- // ---- turn a 2D building into a solid one: every column of the drawing becomes a block
+ // ---- roofs: w x d at the eaves, w2 x d2 at the top, y at the eaves. Snow covers the upper part
+ const hip=(x,y,z,w,d,w2,d2,h,m,P)=>{const V=[],c=(i,t)=>{const a=(t?w2:w)/2,b=(t?d2:d)/2;return[[-a,b],[a,b],[a,-b],[-a,-b]][i%4]},v=(i,t)=>{const[a,b]=c(i,t);V.push(a,t*h,b)};
+  for(let i=0;i<4;i++){v(i,0);v(i+1,0);v(i+1,1);v(i,0);v(i+1,1);v(i,1)}for(const i of[0,1,2,0,2,3])v(i,1);
+  const g=new THR.BufferGeometry();g.setAttribute('position',new THR.Float32BufferAttribute(V,3));g.computeVertexNormals();return add(g,m,x,y,z,P)};
+ const roof=(x,y,z,w,d,w2,d2,h,c,snow=.4,P=sc)=>{hip(x,y,z,w,d,w2,d2,h,c,P);const t=1-snow,q=1.6;hip(x,y+h*t,z,w+(w2-w)*t+q,d+(d2-d)*t+q,w2+q,d2+q,h*snow+.9,'#f7f9ff',P);box(x,y-.9,z,w+1.4,1.9,d+1.4,'#f7f9ff',P)};
+ // ---- turn a 2D building into a solid one: every column of the drawing becomes a block. Above `cut` mm it is only a thin front, standing out a little
  O.an=[];
- const solid=(b,depth=30)=>{const d=BLD[b.k],k=4,lw=Math.min(d.w+50,320),W=Math.round(lw*k),H=2*Math.round(Math.min(S.H,205)*k/2),base=12; // H even: columns are scanned in steps of 2 and must end exactly at H
+ const solid=(b,depth=30,cut=999)=>{const d=BLD[b.k],k=4,lw=Math.min(d.w+50,320),W=Math.round(lw*k),H=2*Math.round(Math.min(S.H,205)*k/2),base=12; // H even: columns are scanned in steps of 2 and must end exactly at H
   S.bx=b.x;const mk=()=>{const c=mkCanvas(W,H);return[c,c.getContext('2d',{willReadFrequently:true}),0]};
-  const[c,g]=mk(),pen=q=>new Pen(q,3).at(W/2,H+base*k,k);d.st(pen(g),S,Math.min(S.H,205));const im=g.getImageData(0,0,W,H).data,st=k,pos=[],nor=[],uv=[],col=[];
+  const[c,g]=mk(),pen=q=>new Pen(q,3).at(W/2,H+base*k,k);d.st(pen(g),S,Math.min(S.H,205));const id=g.getImageData(0,0,W,H),im=id.data,st=k,pos=[],nor=[],uv=[],col=[];
   const px=(x,y)=>{const j=(clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1))*4;return[im[j],im[j+1],im[j+2],im[j+3]]};
-  const quad=(a,b,c,d,n,u,C)=>{for(const i of[0,1,2,0,2,3]){const p=[a,b,c,d][i];pos.push(...p);nor.push(...n);uv.push(...(u?u[i]:[.0005,.9995]));col.push(...C)}};
+  const quad=(a,b,c,d,n,u,C)=>{for(const i of[0,1,2,0,2,3]){const p=[a,b,c,d][i];pos.push(...p);nor.push(...(n[0].length?n[i]:n));uv.push(...(u?u[i]:[.0005,.9995]));col.push(...C)}};
   const lin=v=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4},tint=(q,f=1)=>[lin(q[0])*f,lin(q[1])*f,lin(q[2])*f];
-  let runs=[];for(let x=0;x<W;x+=st){const r=[];let a=-1;for(let y=0;y<=H;y+=2){const on=y<H&&px(x+st/2,y)[3]>140;if(on&&a<0)a=y;if(!on&&a>=0){if(y-a>2)r.push([a,y]);a=-1}}runs.push(r)}
+  // upper edge of a run, in fractions of a dot, from how much the antialiased dot above it is covered
+  const edge=(x,y)=>{while(y>0&&px(x,y-1)[3]>140)y--;return y-(y>0?px(x,y-1)[3]/255:0)};
+  const runs=[];for(let x=0;x<W;x+=st){const r=[];let a=-1;for(let y=0;y<=H;y+=2){const on=y<H&&px(x+st/2,y)[3]>140;if(on&&a<0)a=y;if(!on&&a>=0){if(y-a>2)r.push([edge(x+st/2,a),y]);a=-1}}runs.push(r)}
+  // fill half covered columns, or there is a gap between the picture and the side wall
+  runs.forEach((r,i)=>r.forEach(([a,e])=>{for(let y=Math.ceil(a)+k;y<e;y++){const c=px((i+.5)*st,y);for(let x=i*st;x<(i+1)*st;x++){const j=(y*W+x)*4;if(im[j+3]<255){im[j]=c[0];im[j+1]=c[1];im[j+2]=c[2];im[j+3]=255}}}}));g.putImageData(id,0,0);
   const X=x=>b.x+(x-W/2)/k,Y=y=>(H-y)/k-1,Z0=-74;
   const wide=(x,y)=>{let a=x,b=x;while(a>0&&x-a<15*k&&px(a-3,y)[3]>140)a-=3;while(b<W-1&&b-x<15*k&&px(b+3,y)[3]>140)b+=3;return(b-a)/k};
-  const parts=runs.map((r,i)=>r.flatMap(([a,e])=>{if(e<H-3)return[[a,e,Math.min(depth,(e-a)/k*.5+3)]];const x=(i+.5)*st,w0=wide(x,a+3);if(w0>=24)return[[a,e,depth]];let y=a;while(y<e&&wide(x,y+3)<24)y+=4;return y>=e-4?[[a,e,clamp(w0*.9,2.5,12)]]:[[a,y,clamp(w0*.9,2.5,14)],[y,e,depth]]}));
-  parts.forEach((r,i)=>r.forEach(([a,e,dp])=>{const z1=Z0,z0=Z0-dp,x0=X(i*st),x1=X((i+1)*st),y1=Y(a),y0=Y(e);
-   quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],[[i*st/W,1-e/H],[(i+1)*st/W,1-e/H],[(i+1)*st/W,1-a/H],[i*st/W,1-a/H]],[1,1,1]);
-   quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],null,tint(px((i+.5)*st,a+2)));
-   const open=(n,s)=>{const q=runs[n]||[];let y=a;const C=tint(px((i+(s>0?.8:.2))*st,(a+e)/2),.8);for(const[c0,c1]of[...q,[H*9,H*9]]){const hi=Math.min(e,Math.max(y,c0));if(hi>y){const xx=s>0?x1:x0,ya=Y(y),yb=Y(hi);s>0?quad([xx,yb,z1],[xx,yb,z0],[xx,ya,z0],[xx,ya,z1],[1,0,0],null,C):quad([xx,yb,z0],[xx,yb,z1],[xx,ya,z1],[xx,ya,z0],[-1,0,0],null,C)}y=Math.max(y,c1);if(y>=e)break}};open(i+1,1);open(i-1,-1)}));
+  // [top, bottom, depth]. Narrow parts are thin, but bumps in the snow and gables (steadily wider) are as deep as what they sit on
+  const cy=H-(cut-base)*k,parts=runs.map((r,i)=>r.flatMap(([a,e])=>{const x=(i+.5)*st;if(e<H-3)return[[a,e,wide(x,(a+e)/2)>=24?depth:Math.min(depth,(e-a)/k*.5+3)]];
+   const w0=wide(x,a+3),thin=clamp(w0*.9,2.5,14);if(a<cy-1)return[[a,cy,Math.min(thin,7),2.8],[cy,e,depth]];if(w0>=24)return[[a,e,depth]];
+   let y=a,w=w0,gable=1;for(;y<e;y+=4){const v=wide(x,y+3);if(v<w-1||v>w+6)gable=0;w=v;if(v>=24)break}return y>=e-4?[[a,e,Math.min(thin,12)]]:gable||y-a<3*k?[[a,e,depth]]:[[a,y,thin],[y,e,depth]]}));
+  // tops at nearly the same height in neighbouring columns join into one slope instead of a staircase
+  const mate=(i,q)=>(parts[i]||[]).find(p=>Math.abs(p[0]-q[0])<=2.6*k&&Math.abs(p[2]-q[2])<3),slope=(l,q,r)=>((l||q)[0]-(r||q)[0])/st/((l?1:0)+(r?1:0)||1);
+  const SN=tint([244,247,255]);
+  parts.forEach((r,i)=>r.forEach(q=>{const[a,e,dp,out=0]=q,z1=Z0+out,z0=z1-dp,x0=X(i*st),x1=X((i+1)*st),y0=Y(e),l=mate(i-1,q),m=mate(i+1,q),al=l?(a+l[0])/2:a,ar=m?(a+m[0])/2:a,yl=Y(al),yr=Y(ar);
+   quad([x0,y0,z1],[x1,y0,z1],[x1,yr+.4,z1],[x0,yl+.4,z1],[0,0,1],[[i*st/W,1-e/H],[(i+1)*st/W,1-e/H],[(i+1)*st/W,1-(ar-.4*k)/H],[i*st/W,1-(al-.4*k)/H]],[1,1,1]); // its own transparency trims the .4 mm on top
+   const g=slope(l,q,m),up=(j,p)=>{const h=p?(g+slope(mate(j-1,p),p,mate(j+1,p)))/2:g,n=Math.hypot(h,1);return[-h/n,1/n,0]},nl=up(i-1,l),nr=up(i+1,m);
+   quad([x0,yl,z1],[x1,yr,z1],[x1,yr,z0],[x0,yl,z0],[nl,nr,nr,nl],null,dp>=16?SN:tint(px((i+.5)*st,a+2)));
+   // side walls, where the next column is missing or less deep
+   const open=(n,s,M,top)=>{const C=tint(px((i+(s>0?.8:.2))*st,(a+e)/2),.8),xx=s>0?x1:x0,wall=(t,u,z1)=>{if(u-t<.01||z1-z0<.01)return;const ya=Y(t),yb=Y(u);s>0?quad([xx,yb,z1],[xx,yb,z0],[xx,ya,z0],[xx,ya,z1],[1,0,0],null,C):quad([xx,yb,z0],[xx,yb,z1],[xx,ya,z1],[xx,ya,z0],[-1,0,0],null,C)};
+    let y=top;for(const p of parts[n]||[]){const c0=clamp(p===M?top:p[0],y,e),c1=clamp(p[1],c0,e);wall(y,c0,z1);wall(c0,c1,z1-p[2]);y=c1}wall(y,e,z1)};open(i+1,1,m,ar);open(i-1,-1,l,al)}));
   // a spare opaque white dot for faces without a picture, and a map of what glows
-  g.fillStyle='#fff';g.fillRect(0,0,3,3);const ec=mkCanvas(W,H),eg=ec.getContext('2d'),ei=g.getImageData(0,0,W,H),ed=ei.data;for(let j=0;j<ed.length;j+=4)if(!(ed[j]>225&&ed[j+1]>170&&ed[j+2]<185&&ed[j+3]>200)||j<W*16)ed[j]=ed[j+1]=ed[j+2]=0;eg.putImageData(ei,0,0);
+  g.fillStyle='#fff';g.fillRect(0,0,3,3);const ec=mkCanvas(W,H),eg=ec.getContext('2d'),ei=g.getImageData(0,0,W,H),ed=ei.data;for(let j=0;j<ed.length;j+=4)if(!(ed[j]>225&&ed[j+1]>170&&ed[j]-ed[j+2]>80&&ed[j+3]>200)||j<W*16)ed[j]=ed[j+1]=ed[j+2]=0;eg.putImageData(ei,0,0);
   const tx=q=>{const t=new THR.CanvasTexture(q);t.colorSpace=THR.SRGBColorSpace;t.anisotropy=4;return t},G=new THR.BufferGeometry();for(const[n,a,s]of[['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3]])G.setAttribute(n,new THR.Float32BufferAttribute(a,s));
   const m=new THR.Mesh(G,new THR.MeshStandardMaterial({map:tx(c),emissiveMap:tx(ec),emissive:'#ffffff',emissiveIntensity:.95,vertexColors:true,roughness:.85,alphaTest:.5,side:THR.DoubleSide}));m.castShadow=m.receiveShadow=true;sc.add(m);
   const[ac,ag]=mk(),at=tx(ac),am=new THR.Mesh(new THR.PlaneGeometry(W/k,H/k),new THR.MeshBasicMaterial({map:at,transparent:true,depthWrite:false,toneMapped:false}));am.position.set(b.x,H/k/2-1,Z0+.5);am.renderOrder=2;sc.add(am);O.an.push({d,g:ag,c:ac,t:at,p:pen(ag),b})};
@@ -75,16 +93,29 @@ function make(o){
    {const g=base;  const T=new THR.Group();T.position.set(-25,3,-4);g.add(T);for(const x of[-5,5])for(const z of[-5,5])box(x,0,z,1.4,84,1.4,'#d6402b',T);for(let i=0;i<8;i++){const y=i*10.4+4;box(0,y,5,10,1,1,'#d6402b',T);box(0,y,-5,10,1,1,'#d6402b',T);const q=box(0,0,5,1,14.6,.9,'#d6402b',T);q.position.y=y+5.4;q.rotation.z=(i%2?1:-1)*.76}box(0,84,0,13,1.4,13,'#f7f9ff',T);box(13,56,0,17,2,4,'#f2b632',T);box(12,30,0,15,2,4,'#f2b632',T);
 O.beacon=ball(0,88,0,2,M('#ff6a5a',{e:'#ff3a2a',ei:2}),T)}
    for(let x=34;x<64;x+=4)box(X+x,-1,-74,1.6,9,1,'#f4f0ff');box(X+48,1.4,-74,30,1.2,.8,'#f4f0ff');box(X+48,5,-74,30,1.2,.8,'#f4f0ff');continue}
-  solid(b,b.k==='blink'?44:b.k==='messe'?52:34);
+  solid(b,b.k==='blink'?44:b.k==='messe'?52:34,b.k==='court'?56:999);
+  // roofs that slope backwards. `st` leaves them out for 3D; y is 13 less than there
+  if(b.k==='station')roof(X+86,Math.max(58,Math.min(138,Math.min(S.H,205)-46))-9,-91,50,42,1,1,32,'#3d5a80',.45);
+  if(b.k==='hut'){hip(X-3,20,-91,54,40,1,40,21.6,'#f4f7ff');box(X+9,24,-86,6,20,7,'#7a2a2a');box(X+9,43,-86,8,2,9,'#f4f7ff')}
+  if(b.k==='court'){const R='#46527a',St='#ecd9ae',Au=M('#f2b632',{m:{roughness:.35,metalness:.3}});
+   for(const s of[-1,1]){roof(X+s*72,36,-91,73,37,70,3,13,R,.35);
+    for(let i=0;i<3;i++){const x=X+(s<0?-99:45)+i*21;box(x,36.6,-78,4.8,6.4,9,St);box(x,38.2,-73.4,2.6,3.4,.6,winM);hip(x,43,-78,6.6,10.4,.6,9,3.6,'#f7f9ff')}
+    const x=X+s*38,z=-77.2;box(x,50,z,13,1.8,13,'#fff4d6');hip(x,51.8,z,10.6,10.6,3.8,3.8,13.2,R);hip(x,51.6,z,11.6,11.6,10.4,10.4,2,'#f7f9ff');
+    box(x,65,z,4.8,4.6,4.8,St);box(x,65.8,z,2.2,3,5.2,winM);ball(x,70.6,z,3,R,sc,1,.85,1);cyl(x,72,z,.4,.4,5.4,'#2b2640',sc,6);ball(x,74.4,z,1.1,Au)}
+   // the scrolls and the gold ball on the gable
+   for(const[w,y]of[[17.4,52.8],[12.8,61.2],[8.4,68.6]])for(const s of[-1,1])cyl(X+s*w,y-2.5,-75.2,2.3,2.3,5,St,sc,14).rotation.x=Math.PI/2;cyl(X,72.4,-75,.8,1.1,3.6,St);ball(X,77.2,-75,1.7,Au);
+   roof(X,43,-91,74,37,52,14,24,R,.3)}
   if(b.k==='station'){const x=X-52,z=40;for(const a of[-17,17])box(x+a,-1,z,2,9,8,'#3a3550');box(x,8,z,42,1.4,9,'#a5703f');for(const y of[11.4,15.4])box(x,y,z-4.6,42,2.6,1.2,'#a5703f');for(const a of[-17,17])box(x+a,7,z-5,2,11,1.2,'#3a3550');box(X-17,-1,44,13,11,6,'#3f86b5');box(X-17,10,44,5,2,1.4,'#235f86');box(X-3,-1,46,10,8,5,'#d6402b')}
   if(b.k==='hack'){const c='#f07a2c',x=X-6,z=46;ball(x,3.4,z,5,c,sc,1.3,.8,.8);ball(x+6.4,8.2,z,3.4,c);for(const s of[-1,1]){const e=add(new THR.ConeGeometry(1.1,2.6,4),c,x+6.2,11.6,z+s*1.7);e.rotation.x=s*.2}for(const s of[-1,1])ball(x+9.4,8.6,z+s*1.3,.5,'#1c1828');const t=cyl(x-7.4,2,z,.7,.9,9,c);t.rotation.z=.7;O.cat=t;for(let i=0;i<5;i++)box(X+59+rnd(i)*2,-1+i*2.4,46,17,2.2,15,i%2?'#e8d3ab':'#f3e4c6').rotation.y=rnd(i)*.2}
   if(b.k==='hut'){tree(X-56,-84,40);tree(X-42,-92,28);tree(X+42,-88,50);tree(X+60,-80,34);const l=cyl(X+34,-1.2,52,39,40,1.1,M('#a9cfe6',{m:{roughness:.18,metalness:.1}}),sc,40);l.scale.z=.62;cyl(X+52,-.1,56,4.6,4.6,.2,'#2a2f52',sc,20);const x=X-46,z=34,w='#ffffff';ball(x,6,z,8,w);ball(x,16.4,z,5.8,w);cyl(x,20.6,z,5.6,5.6,1,'#2a2f52');cyl(x,21,z,3.8,3.8,5.4,'#2a2f52');const n=add(new THR.ConeGeometry(.9,6,8),'#f07a2c',x+1,16.4,z+7);n.rotation.x=1.57;for(const s of[-1,1])ball(x+s*2,18,z+5.2,.7,'#1c1828');const t=add(new THR.TorusGeometry(4.4,1.2,8,20),'#d6402b',x,12,z);t.rotation.x=1.57;
    box(X+33,-.4,50,8,4,8,'#7a2a2a');ball(X+33,9,50,4.6,'#5fae7a',sc,1,1.25,1);ball(X+34,17.4,50,4.2,'#f1b48a');const h=add(new THR.SphereGeometry(4.6,16,10,0,6.3,0,1.35),'#d6402b',X+33.6,18.2,50);ball(X+33.6,23,50,1.3,'#ffffff');for(const s of[-1,1])ball(X+37.8,17.6,50+s*1.6,.6,'#1c1828');const q=cyl(0,0,0,.35,.5,22,'#7a2a2a');q.position.set(X+45,15,53);q.rotation.z=-1.05;cyl(X+54.4,0,54,.12,.12,20,'#ffffff',sc,5)}}
- // mountains at the ends of the town
+ // mountains at the ends of the town: snow on high and level faces, three tones of rock elsewhere
+ const ROCK=new THR.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95,side:THR.DoubleSide,shadowSide:THR.BackSide}),
+  facet=G=>{const C=[],Q=G.attributes.position;for(let i=0;i<Q.count;i+=3){const y=(Q.getY(i)+Q.getY(i+1)+Q.getY(i+2))/3,ax=Q.getX(i+1)-Q.getX(i),ay=Q.getY(i+1)-Q.getY(i),az=Q.getZ(i+1)-Q.getZ(i),bx=Q.getX(i+2)-Q.getX(i),by=Q.getY(i+2)-Q.getY(i),bz=Q.getZ(i+2)-Q.getZ(i),ny=Math.abs(az*bx-ax*bz)/Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),c=new THR.Color(y>84+14*rnd(i)||(ny>.52&&y>16)?'#f7f9ff':['#a5a0d8','#938ecb','#b3afe2'][i/3%3]);for(let k=0;k<3;k++)C.push(c.r,c.g,c.b)}G.setAttribute('color',new THR.Float32BufferAttribute(C,3));G.computeVertexNormals();return G};
  for(const[e,f]of[[S.first&&0,1],[S.last&&S.w,-1]]){if(e===false)continue;
-  const nu=26,nz=26,g=new THR.PlaneGeometry(1,1,nu,nz),P=g.attributes.position,C=[],gr=g.index.array;for(let i=0;i<P.count;i++){const iu=i%(nu+1),iz=Math.floor(i/(nu+1)),u=-70+iu*150/nu,z=-190+iz*178/nz;const r=u<0?130-u*.35:ridge(Math.min(u,76)),q=clamp((z+190)/60),fr=clamp((-12-z)/20),sh=Math.min(1,q*1.15)*Math.pow(fr,.6);let h=(r-9)*(z>-30?Math.min(.5,sh*.62):sh)+((iu+iz)%2?5:-3)*(r>30?1:.3)*rnd(i);if(u>26&&z>-64&&z<-26)h=-3;if(u>26&&z>=-26)h=-3;if(u>78)h=-3;const jx=(u<20||u>64||z<-66)?(rnd(i*3)-.5)*6:0,jz=(z<-66||u<20)&&z<-18?(rnd(i*5)-.5)*6:0;P.setXYZ(i,e+f*(u+jx),Math.max(-3,h),z+jz)}
+  const nu=26,nz=26,g=new THR.PlaneGeometry(1,1,nu,nz),P=g.attributes.position,gr=g.index.array;for(let i=0;i<P.count;i++){const iu=i%(nu+1),iz=Math.floor(i/(nu+1)),u=-70+iu*150/nu,z=-190+iz*178/nz;const r=u<0?130-u*.35:ridge(Math.min(u,76)),q=clamp((z+190)/60),fr=clamp((-12-z)/20),sh=Math.min(1,q*1.15)*Math.pow(fr,.6);let h=(r-9)*(z>-30?Math.min(.5,sh*.62):sh)+((iu+iz)%2?5:-3)*(r>30?1:.3)*rnd(i);if(u>26&&z>-64&&z<-26)h=-3;if(u>26&&z>=-26)h=-3;if(u>78)h=-3;const jx=(u<20||u>64||z<-66)?(rnd(i*3)-.5)*6:0,jz=(z<-66||u<20)&&z<-18?(rnd(i*5)-.5)*6:0;P.setXYZ(i,e+f*(u+jx),Math.max(-3,h),z+jz)}
   if(f<0)for(let i=0;i<gr.length;i+=3){const t=gr[i];gr[i]=gr[i+1];gr[i+1]=t}
-  const G=g.toNonIndexed(),Q=G.attributes.position;for(let i=0;i<Q.count;i+=3){const y=(Q.getY(i)+Q.getY(i+1)+Q.getY(i+2))/3,ax=Q.getX(i+1)-Q.getX(i),ay=Q.getY(i+1)-Q.getY(i),az=Q.getZ(i+1)-Q.getZ(i),bx=Q.getX(i+2)-Q.getX(i),by=Q.getY(i+2)-Q.getY(i),bz=Q.getZ(i+2)-Q.getZ(i),ny=Math.abs(az*bx-ax*bz)/Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),c=new THR.Color(y>84+14*rnd(i)||(ny>.52&&y>16)?'#f7f9ff':['#a5a0d8','#938ecb','#b3afe2'][i/3%3]);for(let k=0;k<3;k++)C.push(c.r,c.g,c.b)}G.setAttribute('color',new THR.Float32BufferAttribute(C,3));G.computeVertexNormals();add(G,new THR.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95,side:THR.DoubleSide,shadowSide:THR.BackSide}));
+  add(facet(g.toNonIndexed()),ROCK);
   // tunnel mouth, seen from the side the train comes out of
   const mouth=new THR.Shape(),r=16,h=36,portal=new THR.Group();
   portal.position.set(e+f*32,0,ZT);portal.rotation.y=-f*.27;sc.add(portal);
@@ -93,11 +124,18 @@ O.beacon=ball(0,88,0,2,M('#ff6a5a',{e:'#ff3a2a',ei:2}),T)}
   dark.rotation.y=f*Math.PI/2;dark.castShadow=false;
   for(let i=0;i<=10;i++){const a=i/10*Math.PI,y=h+r*Math.sin(a),z=r*Math.cos(a);const b=box(-f*6,y-3,z,14,6,6,i%2?'#8d96a8':'#a9b1c4',portal);b.rotation.x=-a}
   for(const s of[-r,r])for(let i=0;i<7;i++)box(-f*6,-1+i*5.2,s,14,4.8,6,i%2?'#a9b1c4':'#8d96a8',portal);
-  // cave for people on foot: a dark mouth with a stone rim, set into the slope
-  {const rows=6,h=rows*3.8,q=new THR.Group();q.position.set(e+f*12,-1,-11.4);sc.add(q);const sh=new THR.Shape();sh.moveTo(-7.4,0);sh.lineTo(-7.4,h);sh.absarc(0,h,7.4,Math.PI,0,true);sh.lineTo(7.4,0);
-   add(new THR.ShapeGeometry(sh,12),'#14131f',0,0,0,q);for(let i=0;i<=8;i++){const a=i/8*Math.PI,b=box(0,0,0,3.6,3.6,2.4,i%2?'#8d96a8':'#a9b1c4',q);b.position.set(9*Math.cos(a),h+9*Math.sin(a),.4);b.rotation.z=a-Math.PI/2}for(const k of[-1,1])for(let i=0;i<rows;i++)box(k*9,i*3.8,.4,3.6,3.6,2.4,(i+(k>0))%2?'#8d96a8':'#a9b1c4',q)}
-  // rocks that hide people as they walk into the mountain
-  for(const[u,y,z,r]of[[-8,10,14,20],[3,3,22,10],[-2,24,6,12],[8,0,17,5.6]]){const k=add(new THR.IcosahedronGeometry(r,0),M(r>15?'#9c97d2':'#aca8dd',{flat:1}),e+f*u,y,z);k.rotation.set(r,u,z)}ball(e-f*6,26,14,9,'#f7f9ff',sc,1.5,.5,1.1)}
+  // tunnel for people on foot. It lies across the path and faces the town like the rail portal, in a spur of rock that hides them
+  {const r=11,rows=6,h=rows*3.8,u0=15,turn=.27,q=new THR.Group();q.position.set(e+f*u0,-1,0);q.rotation.y=-f*turn;sc.add(q);
+   const nu=9,z=[-34,-24,-15,-6,3,12,19,25,31],top=[46,46,45,44,43,41,29,13,-3],V=[],p=(i,j)=>{const w=i===nu,k=Math.min(i,nu-1)/(nu-1),j1=j>0&&j<z.length-1,n=i+j*17,edge=u0-1.5-Math.tan(turn)*z[j];
+    return[e+f*(-72+(edge+72)*k+(k>0&&k<1&&j1?(rnd(n*3)-.5)*7:0)),w?-3:top[j]+(j1?(1-k)*(j>5?6:26)+(rnd(n)-.5)*(j>5?5:9):0),z[j]+(k<1&&j1?(rnd(n*5)-.5)*4:0)]};
+   for(let i=0;i<nu;i++)for(let j=0;j<z.length-1;j++){const a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),d=p(i,j+1);for(const t of(i+j)%2?[[a,d,b],[b,d,c]]:[[a,d,c],[a,c,b]])V.push(...(f>0?t:[t[0],t[2],t[1]]).flat())}
+   const g=new THR.BufferGeometry();g.setAttribute('position',new THR.Float32BufferAttribute(V,3));add(facet(g),ROCK);
+   const sh=new THR.Shape();sh.moveTo(-r,0);sh.lineTo(r,0);sh.lineTo(r,h);sh.absarc(0,h,r,0,Math.PI,false);sh.closePath();
+   const d=add(new THR.ShapeGeometry(sh),new THR.MeshBasicMaterial({color:'#14131f'}),0,0,0,q);d.rotation.y=f*Math.PI/2;d.castShadow=false;
+   for(let i=0;i<=8;i++){const a=i/8*Math.PI,b=box(0,0,0,5,4,3.6,i%2?'#8d96a8':'#a9b1c4',q);b.position.set(f*.6,h+(r+1.4)*Math.sin(a),(r+1.4)*Math.cos(a));b.rotation.x=-a;b.scale.y=1.3}
+   for(const k of[-1,1])for(let i=0;i<rows;i++)box(f*.6,i*3.8,k*(r+1.4),5,3.6,3.6,(i+(k>0))%2?'#8d96a8':'#a9b1c4',q)}
+  // boulders at its foot
+  for(const[u,y,z,r]of[[1,2,30,8],[-10,3,31,10],[9,0,24,4]]){const k=add(new THR.IcosahedronGeometry(r,0),M('#aca8dd',{flat:1}),e+f*u,y,z);k.rotation.set(r,u,z)}}
  // lamps
  O.lamps=[];for(const b of B)for(const d of[-1,1]){const x=b.x+d*Math.min(BLD[b.k].w*.46,S.w/2-9);if((S.first&&x<86)||(S.last&&x>S.w-86)||O.lamps.some(l=>Math.abs(l-x)<40))continue;O.lamps.push(x);const z=-22;cyl(x,-1,z,.8,1,40,'#2b2640');cyl(x,-1,z,2.4,3,2,'#2b2640');ball(x,42,z,3,M('#ffe9a8',{e:'#ffcf6a',ei:2.4}));cyl(x,44.2,z,.6,3.6,2.4,'#2b2640');if(O.lamps.length<4){const l=new THR.PointLight('#ffb85a',900,90,1.7);l.position.set(x,38,z+6);sc.add(l)}}
  // ---- people
