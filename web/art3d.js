@@ -20,7 +20,7 @@ function make(o){
  const rim=new THR.DirectionalLight('#8f7bff',.7);rim.position.set(CX+200,120,-200);sc.add(rim);
  // backdrop: the 2D sky and hills, slightly out of focus. The moon is drawn sharp on top
  {const k=clamp(S.px[0]/S.w,3,5),c=mkCanvas(Math.round(S.w*k),Math.round(S.h*k)),g=c.getContext('2d'),P=new Pen(g,3).at(0,c.height-BOT*k,k),SS={...S,px:[c.width,c.height]};A.skyS(P,SS);A.hillsS(P,SS);const b=mkCanvas(c.width,c.height),q=b.getContext('2d');q.drawImage(c,0,0);q.filter=`blur(${k}px)`;q.drawImage(c,0,0);q.filter='none';
-  const m=A.moon(S);if(m){g.clearRect(0,0,c.width,c.height);P.ell(m.x,m.y,m.r,m.r,m.c);g.globalCompositeOperation='destination-out';P.ell(m.x+5,m.y+3,m.r-1,m.r-1,m.c);q.drawImage(c,0,0)}
+  A.moon(new Pen(q,3).at(0,c.height-BOT*k,k),S);
   const t=new THR.CanvasTexture(b);t.generateMipmaps=false;t.minFilter=THR.LinearFilter; // or WebGL 1 shrinks it to a power of two
   t.colorSpace=THR.SRGBColorSpace;sc.background=t}
  // ground

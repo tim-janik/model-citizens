@@ -226,11 +226,13 @@ function smoke(p,S,t,X){ // X(t) = nose in world mm; puffs stay where they were 
   const r=(2.6+7*Math.sqrt(u))*(u>.6?1-(u-.6)/.42:1);p.ell(x,y,r,r,'#c9bcd6');p.ell(x+r*.18,y+r*.22,r*.78,r*.76,'#fff6ee')}}
 
 // ---------- backdrop
-const moon=S=>S.H>150&&{x:S.w*.16,y:S.H-28,r:11,c:'#fff0c4'};
+// a real crescent, since a sky-coloured disc on top would show against the gradient
+function moon(p,S){if(S.H<=150)return;const x=S.w*.16,y=S.H-28,P=[],arc=(cx,cy,r,a,b)=>{for(let i=0;i<=40;i++){const k=a+(b-a)*i/40;P.push([cx+r*Math.cos(k),cy+r*Math.sin(k)])}};
+ arc(x,y,11,1.668,5.696);arc(x+5,y+3,10,5.141,2.223);p.poly(P,'#fff0c4')} // the arcs meet at the tips
 function skyS(p,S){const[W,H]=S.px,g=p.g;if(p.aa){for(let y=0;y<H;y++){g.fillStyle=skyAt((p.oy-y)/p.s);g.fillRect(0,y,W,1)}}
  else{const step=p.t===0?14:p.t===1?9:4.5;for(let y=0;y<H;y++){const mm=(p.oy-y-.5)/p.s;if(mm<0)break;const lo=Math.floor(mm/step)*step,f=(mm-lo)/step,a=p.c(skyAt(lo)),b=p.c(skyAt(lo+step));g.fillStyle=a;g.fillRect(0,y,W,1);g.fillStyle=b;if(a!==b)for(let x=0;x<W;x++)if(clamp((f-.25)*2)>BAY[(y&3)*4+(x&3)])g.fillRect(x,y,1,1)}}
  const n=Math.round(S.w/7);for(let i=0;i<n;i++){const y=114+rnd(i*5+2)*Math.max(20,S.H-114);if(y<S.H)p.rect(rnd(i*3+S.x0)*S.w,y,p.aa?.5:.1,p.aa?.5:.1,i%4?'#b9b6e6':'#ffffff')}
- const m=!S.d3&&moon(S);if(m){p.ell(m.x,m.y,m.r,m.r,m.c);p.ell(m.x+5,m.y+3,m.r-1,m.r-1,skyAt(S.H-26))}} // 3D adds its own, in focus
+ if(!S.d3)moon(p,S)} // 3D adds its own, in focus
 function groundS(p,S){const W=S.w;
  p.rect(0,-BOT,W,BOT+14,'#e6ecfa');p.rect(0,7.5,W,4,'#8d8496');
  const st=p.t===0?4/p.s:5;for(let x=-(S.x0%st+st)%st;x<W;x+=st)p.rect(x,9.2,st*.5,1.6,'#5c4650');
