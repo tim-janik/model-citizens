@@ -80,10 +80,10 @@ O.beacon=ball(0,88,0,2,M('#ff6a5a',{e:'#ff3a2a',ei:2}),T)}
   if(b.k==='hack'){const c='#f07a2c',x=X-6,z=46;ball(x,3.4,z,5,c,sc,1.3,.8,.8);ball(x+6.4,8.2,z,3.4,c);for(const s of[-1,1]){const e=add(new THR.ConeGeometry(1.1,2.6,4),c,x+6.2,11.6,z+s*1.7);e.rotation.x=s*.2}for(const s of[-1,1])ball(x+9.4,8.6,z+s*1.3,.5,'#1c1828');const t=cyl(x-7.4,2,z,.7,.9,9,c);t.rotation.z=.7;O.cat=t;for(let i=0;i<5;i++)box(X+59+rnd(i)*2,-1+i*2.4,46,17,2.2,15,i%2?'#e8d3ab':'#f3e4c6').rotation.y=rnd(i)*.2}
   if(b.k==='hut'){tree(X-56,-84,40);tree(X-42,-92,28);tree(X+42,-88,50);tree(X+60,-80,34);const l=cyl(X+34,-1.2,52,39,40,1.1,M('#a9cfe6',{m:{roughness:.18,metalness:.1}}),sc,40);l.scale.z=.62;cyl(X+52,-.1,56,4.6,4.6,.2,'#2a2f52',sc,20);const x=X-46,z=34,w='#ffffff';ball(x,6,z,8,w);ball(x,16.4,z,5.8,w);cyl(x,20.6,z,5.6,5.6,1,'#2a2f52');cyl(x,21,z,3.8,3.8,5.4,'#2a2f52');const n=add(new THR.ConeGeometry(.9,6,8),'#f07a2c',x+1,16.4,z+7);n.rotation.x=1.57;for(const s of[-1,1])ball(x+s*2,18,z+5.2,.7,'#1c1828');const t=add(new THR.TorusGeometry(4.4,1.2,8,20),'#d6402b',x,12,z);t.rotation.x=1.57;
    box(X+33,-.4,50,8,4,8,'#7a2a2a');ball(X+33,9,50,4.6,'#5fae7a',sc,1,1.25,1);ball(X+34,17.4,50,4.2,'#f1b48a');const h=add(new THR.SphereGeometry(4.6,16,10,0,6.3,0,1.35),'#d6402b',X+33.6,18.2,50);ball(X+33.6,23,50,1.3,'#ffffff');for(const s of[-1,1])ball(X+37.8,17.6,50+s*1.6,.6,'#1c1828');const q=cyl(0,0,0,.35,.5,22,'#7a2a2a');q.position.set(X+45,15,53);q.rotation.z=-1.05;cyl(X+54.4,0,54,.12,.12,20,'#ffffff',sc,5)}}
- // mountains at the ends of the town; u: mm from the outer edge. The tunnel portal is turned 45° towards
+ // mountains at the ends of the town; u: mm from the outer edge. The tunnel portal is turned 30° towards
  // the camera so that its arch shows, as in 2D, and the train passes it at an angle. Its wall stands on
  // the line d=0 and hides the cut edge of the mountain; a dark block behind the arch swallows the train.
- const PU=40,PW=18,PY=40,PR=10,sn=Math.SQRT1_2,cs=Math.SQRT1_2,s0=-27,s1=(ZT+64)/sn,uC=PU+s0*cs,zC=ZT-s0*sn;
+ const PU=40,PW=18,PY=40,PR=10,yaw=Math.PI/3,sn=Math.sin(yaw),cs=Math.cos(yaw),back=-68,s0=-27,s1=(ZT-back)/sn,uC=PU+s0*cs,zC=ZT-s0*sn;
  const mh=(u,z)=>{const r=u<0?130-u*.35:ridge(Math.min(u,76)),q=clamp((z+190)/60),fr=clamp((-12-z)/20),sh=Math.min(1,q*1.15)*Math.pow(fr,.6);return(r-9)*(z>-30?Math.min(.5,sh*.62):sh)};
  const top=s=>{const t=clamp(mh(PU+s*cs,ZT-s*sn)+1,20,PY+PR+8);return Math.abs(s)<=PW+3?Math.max(t,PY+PR+6):t};
  const stone=(g,x,y,w,h,a,i)=>{const b=box(0,0,0,w,h,3,i%2?'#8d96a8':'#a9b1c4',g);b.position.set(x,y,2.1);b.rotation.z=a};
@@ -92,16 +92,16 @@ O.beacon=ball(0,88,0,2,M('#ff6a5a',{e:'#ff3a2a',ei:2}),T)}
   for(let i=0;i<P.count;i++){const iu=i%(nu+1),iz=Math.floor(i/(nu+1));let u=-70+iu*150/nu,z=-190+iz*178/nz;
    const r=u<0?130-u*.35:ridge(Math.min(u,76));let h=mh(u,z)+((iu+iz)%2?5:-3)*(r>30?1:.3)*rnd(i);
    // the town side is cut away down to the snow: in front of the portal wall, right of the two cliffs
-   const d=sn*(u-PU)+cs*(z-ZT),s=cs*(u-PU)-sn*(z-ZT),cut=(z>-64&&d>0&&u>uC)||u>78;
+   const d=sn*(u-PU)+cs*(z-ZT),s=cs*(u-PU)-sn*(z-ZT),cut=(z>back&&d>0&&u>uC)||u>78;
    // points near the cut move onto it, so the cliffs are clean and the slope ends behind the wall
-   const ed=[s>=s0&&s<=s1?Math.abs(d):99,u>=PU+s1*cs&&u<=78?Math.abs(z+64):99,z>=zC?Math.abs(u-uC):99],k=Math.min(...ed),m=k<9.2?ed.indexOf(k)+1:0;
-   if(m===1){u-=d*sn;z-=d*cs;h=cut?-3:Math.min(h,top(s)-.5)}else if(m===2)z=-64;else if(m===3)u=uC;if(cut&&m!==1)h=-3;wall.push(m===1);
+   const ed=[s>=s0&&s<=s1?Math.abs(d):99,u>=PU+s1*cs&&u<=78?Math.abs(z-back):99,z>=zC?Math.abs(u-uC):99],k=Math.min(...ed),m=k<9.2?ed.indexOf(k)+1:0;
+   if(m===1){u-=d*sn;z-=d*cs;h=cut?-3:Math.min(h,top(s)-.5)}else if(m===2)z=back;else if(m===3)u=uC;if(cut&&m!==1)h=-3;wall.push(m===1);
    const jx=!m&&(u<20||u>64||z<-66)?(rnd(i*3)-.5)*6:0,jz=!m&&(z<-66||u<20)&&z<-18?(rnd(i*5)-.5)*6:0;P.setXYZ(i,e+f*(u+jx),Math.max(-3,h),z+jz)}
   // faces standing on the wall line would block the arch; normals point up, which the shadows need
   const ix=[],gr=g.index.array;for(let i=0;i<gr.length;i+=3){if(wall[gr[i]]&&wall[gr[i+1]]&&wall[gr[i+2]])continue;if(f<0)ix.push(gr[i+1],gr[i],gr[i+2]);else ix.push(gr[i],gr[i+1],gr[i+2])}g.setIndex(ix);
   const G=g.toNonIndexed(),Q=G.attributes.position;for(let i=0;i<Q.count;i+=3){const y=(Q.getY(i)+Q.getY(i+1)+Q.getY(i+2))/3,ax=Q.getX(i+1)-Q.getX(i),ay=Q.getY(i+1)-Q.getY(i),az=Q.getZ(i+1)-Q.getZ(i),bx=Q.getX(i+2)-Q.getX(i),by=Q.getY(i+2)-Q.getY(i),bz=Q.getZ(i+2)-Q.getZ(i),ny=Math.abs(az*bx-ax*bz)/Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),c=new THR.Color(y>84+14*rnd(i)||(ny>.52&&y>16)?'#f7f9ff':['#a5a0d8','#938ecb','#b3afe2'][i/3%3]);for(let k=0;k<3;k++)C.push(c.r,c.g,c.b)}G.setAttribute('color',new THR.Float32BufferAttribute(C,3));G.computeVertexNormals();add(G,new THR.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95,side:THR.DoubleSide}));
   // tunnel portal: a wall with the arch cut out, stones round the arch, darkness behind it
-  {const q=new THR.Group();q.position.set(e+f*PU,0,ZT);q.rotation.y=f*Math.PI/4;sc.add(q);
+  {const q=new THR.Group();q.position.set(e+f*PU,0,ZT);q.rotation.y=f*yaw;sc.add(q);
    const sh=new THR.Shape();sh.moveTo(f*s0,-2);for(let s=s0;s<s1;s+=2.5)sh.lineTo(f*s,top(s));sh.lineTo(f*s1,top(s1));sh.lineTo(f*s1,-2);sh.lineTo(f*PW,-2);for(let i=0;i<=16;i++){const a=i/16*Math.PI;sh.lineTo(f*PW*Math.cos(a),PY+PR*Math.sin(a))}sh.lineTo(-f*PW,-2);
    const W=new THR.ExtrudeGeometry(sh,{depth:6.6,bevelEnabled:false}),V=W.attributes.position,WC=[],c=new THR.Color(),v=[0,1,2].map(()=>new THR.Vector3()),n=new THR.Vector3();
    for(let i=0;i<V.count;i+=3){v.forEach((p,j)=>p.fromBufferAttribute(V,i+j));n.crossVectors(v[1].clone().sub(v[0]),v[2].clone().sub(v[0])).normalize();const inArch=Math.abs(v[0].x+v[1].x+v[2].x)/3<PW+.1&&(v[0].y+v[1].y+v[2].y)/3<PY+PR+.1;
@@ -110,8 +110,8 @@ O.beacon=ball(0,88,0,2,M('#ff6a5a',{e:'#ff3a2a',ei:2}),T)}
    for(let i=0;i<=10;i++){const a=i/10*Math.PI;stone(q,f*(PW+2.6)*Math.cos(a),PY+(PR+2.6)*Math.sin(a),5,5,f*(a-Math.PI/2),i)}for(const k of[-1,1])for(let i=0;i<8;i++)stone(q,k*(PW+2.6),.9+i*5.2,5,4.8,0,i+(k>0));
    const R=M('#8a85c4',{flat:1});add(new THR.BoxGeometry(2*PW+2,PY+PR+5,34),[R,R,R,R,M('#14131f'),R],0,(PY+PR+5)/2-2,-22.95,q)}
   // cave for people on foot: a dark mouth with a stone rim, set into the slope
-  {const q=new THR.Group();q.position.set(e+f*12,-1,-11.4);sc.add(q);const sh=new THR.Shape();sh.moveTo(-7.4,0);sh.lineTo(-7.4,15.2);sh.absarc(0,15.2,7.4,Math.PI,0,true);sh.lineTo(7.4,0);
-   add(new THR.ShapeGeometry(sh,12),'#14131f',0,0,0,q);for(let i=0;i<=8;i++){const a=i/8*Math.PI,b=box(0,0,0,3.6,3.6,2.4,i%2?'#8d96a8':'#a9b1c4',q);b.position.set(9*Math.cos(a),15.2+9*Math.sin(a),.4);b.rotation.z=a-Math.PI/2}for(const k of[-1,1])for(let i=0;i<4;i++)box(k*9,i*3.8,.4,3.6,3.6,2.4,(i+(k>0))%2?'#8d96a8':'#a9b1c4',q)}
+  {const rows=6,h=rows*3.8,q=new THR.Group();q.position.set(e+f*12,-1,-11.4);sc.add(q);const sh=new THR.Shape();sh.moveTo(-7.4,0);sh.lineTo(-7.4,h);sh.absarc(0,h,7.4,Math.PI,0,true);sh.lineTo(7.4,0);
+   add(new THR.ShapeGeometry(sh,12),'#14131f',0,0,0,q);for(let i=0;i<=8;i++){const a=i/8*Math.PI,b=box(0,0,0,3.6,3.6,2.4,i%2?'#8d96a8':'#a9b1c4',q);b.position.set(9*Math.cos(a),h+9*Math.sin(a),.4);b.rotation.z=a-Math.PI/2}for(const k of[-1,1])for(let i=0;i<rows;i++)box(k*9,i*3.8,.4,3.6,3.6,2.4,(i+(k>0))%2?'#8d96a8':'#a9b1c4',q)}
   // rocks that hide people as they walk into the mountain
   for(const[u,y,z,r]of[[-8,10,14,20],[3,3,22,10],[-2,24,6,12],[8,0,17,5.6]]){const k=add(new THR.IcosahedronGeometry(r,0),M(r>15?'#9c97d2':'#aca8dd',{flat:1}),e+f*u,y,z);k.rotation.set(r,u,z)}ball(e-f*6,26,14,9,'#f7f9ff',sc,1.5,.5,1.1)}
  // lamps
