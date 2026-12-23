@@ -25,7 +25,7 @@ The code is the reference for exact behaviour. This file holds what the code doe
 | `web/client.js`, `web/index.html` | setup page, clock sync, render loop, keys |
 | `tiny/feed.js`, `tiny/tinytown.c` | server-side drawing for 32-bit machines, and the framebuffer client |
 
-`web/art.js` and `web/art3d.js` are source, edit them directly. The server loads `art.js` at start: restart it and reload the clients after a change.
+`web/art.js` and `web/art3d.js` are source, edit them directly. The server loads `art.js` at start: restart it after a change. Open pages reload themselves when they reconnect and `version()` in the server differs from the one in their `<html data-v>`.
 
 ## 3. World
 

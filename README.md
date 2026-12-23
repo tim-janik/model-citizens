@@ -61,6 +61,12 @@ Cable pulled: people queue at the edge for 45 seconds, then the row closes up.
 Page closed: the row closes up at once. A machine that comes back at the same position gets its building back.
 The first screen always has the mountain on its left, the last one on its right.
 
+## After an update
+
+Restart the server. Each browser notices the new files when it reconnects, reloads by itself and takes its
+old place. Full screen started with "Move in" ends with the reload; the next key or click brings it back.
+`chromium --kiosk` stays full screen.
+
 ## Keep it at home
 
 There is no password. Anyone who can reach the port can join, and press D. Don't open it to the internet.
