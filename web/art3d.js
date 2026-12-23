@@ -59,15 +59,15 @@ function make(o){
    const w0=wide(x,a+3),thin=clamp(w0*.9,2.5,14);if(a<cy-1)return[[a,cy,Math.min(thin,7),2.8],[cy,e,depth]];if(w0>=24)return[[a,e,depth]];
    let y=a,w=w0,gable=1;for(;y<e;y+=4){const v=wide(x,y+3);if(v<w-1||v>w+6)gable=0;w=v;if(v>=24)break}return y>=e-4?[[a,e,Math.min(thin,12)]]:gable||y-a<3*k?[[a,e,depth]]:[[a,y,thin],[y,e,depth]]}));
   // tops at nearly the same height in neighbouring columns join into one slope instead of a staircase
-  const mate=(i,q)=>(parts[i]||[]).find(p=>Math.abs(p[0]-q[0])<=2.6*k&&Math.abs(p[2]-q[2])<3),slope=(l,q,r)=>((l||q)[0]-(r||q)[0])/st/((l?1:0)+(r?1:0)||1);
+  const mate=(i,q)=>(parts[i]||[]).find(p=>(p[3]||0)===(q[3]||0)&&Math.abs(p[0]-q[0])<=2.6*k&&Math.abs(p[2]-q[2])<3),slope=(l,q,r)=>((l||q)[0]-(r||q)[0])/st/((l?1:0)+(r?1:0)||1);
   const SN=tint([244,247,255]);
   parts.forEach((r,i)=>r.forEach(q=>{const[a,e,dp,out=0]=q,z1=Z0+out,z0=z1-dp,x0=X(i*st),x1=X((i+1)*st),y0=Y(e),l=mate(i-1,q),m=mate(i+1,q),al=l?(a+l[0])/2:a,ar=m?(a+m[0])/2:a,yl=Y(al),yr=Y(ar);
    quad([x0,y0,z1],[x1,y0,z1],[x1,yr+.4,z1],[x0,yl+.4,z1],[0,0,1],[[i*st/W,1-e/H],[(i+1)*st/W,1-e/H],[(i+1)*st/W,1-(ar-.4*k)/H],[i*st/W,1-(al-.4*k)/H]],[1,1,1]); // its own transparency trims the .4 mm on top
    const g=slope(l,q,m),up=(j,p)=>{const h=p?(g+slope(mate(j-1,p),p,mate(j+1,p)))/2:g,n=Math.hypot(h,1);return[-h/n,1/n,0]},nl=up(i-1,l),nr=up(i+1,m);
    quad([x0,yl,z1],[x1,yr,z1],[x1,yr,z0],[x0,yl,z0],[nl,nr,nr,nl],null,dp>=16?SN:tint(px((i+.5)*st,a+2)));
-   // side walls, where the next column is missing or less deep
-   const open=(n,s,M,top)=>{const C=tint(px((i+(s>0?.8:.2))*st,(a+e)/2),.8),xx=s>0?x1:x0,wall=(t,u,z1)=>{if(u-t<.01||z1-z0<.01)return;const ya=Y(t),yb=Y(u);s>0?quad([xx,yb,z1],[xx,yb,z0],[xx,ya,z0],[xx,ya,z1],[1,0,0],null,C):quad([xx,yb,z0],[xx,yb,z1],[xx,ya,z1],[xx,ya,z0],[-1,0,0],null,C)};
-    let y=top;for(const p of parts[n]||[]){const c0=clamp(p===M?top:p[0],y,e),c1=clamp(p[1],c0,e);wall(y,c0,z1);wall(c0,c1,z1-p[2]);y=c1}wall(y,e,z1)};open(i+1,1,m,ar);open(i-1,-1,l,al)}));
+   // side walls, where the next column is missing, less deep or further back
+   const open=(n,s,M,top)=>{const C=tint(px((i+(s>0?.8:.2))*st,(a+e)/2),.8),xx=s>0?x1:x0,wall=(t,u,z1,z0)=>{if(u-t<.01||z1-z0<.01)return;const ya=Y(t),yb=Y(u);s>0?quad([xx,yb,z1],[xx,yb,z0],[xx,ya,z0],[xx,ya,z1],[1,0,0],null,C):quad([xx,yb,z0],[xx,yb,z1],[xx,ya,z1],[xx,ya,z0],[-1,0,0],null,C)};
+    let y=top;for(const p of parts[n]||[]){const c0=clamp(p===M?top:p[0],y,e),c1=clamp(p[1],c0,e),n1=Z0+(p[3]||0);wall(y,c0,z1,z0);wall(c0,c1,z1,Math.max(z0,n1));wall(c0,c1,Math.min(z1,n1-p[2]),z0);y=c1}wall(y,e,z1,z0)};open(i+1,1,m,ar);open(i-1,-1,l,al)}));
   // a spare opaque white dot for faces without a picture, and a map of what glows
   g.fillStyle='#fff';g.fillRect(0,0,3,3);const ec=mkCanvas(W,H),eg=ec.getContext('2d'),ei=g.getImageData(0,0,W,H),ed=ei.data;for(let j=0;j<ed.length;j+=4)if(!(ed[j]>225&&ed[j+1]>170&&ed[j]-ed[j+2]>80&&ed[j+3]>200)||j<W*16)ed[j]=ed[j+1]=ed[j+2]=0;eg.putImageData(ei,0,0);
   const tx=q=>{const t=new THR.CanvasTexture(q);t.colorSpace=THR.SRGBColorSpace;t.anisotropy=4;return t},G=new THR.BufferGeometry();for(const[n,a,s]of[['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3]])G.setAttribute(n,new THR.Float32BufferAttribute(a,s));
