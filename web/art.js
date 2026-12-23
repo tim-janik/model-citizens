@@ -366,8 +366,10 @@ BLD.rocket={n:'Rocket house',w:130,st(p,S,H){const k=Math.min(1.32,(H-27)/82);
 
 // ---- the old station
 BLD.station={n:'Station',w:216,stop:1,st(p,S,H){const B=p.t?'#b5614a':'#7a2a2a',D=p.t?'#8c4438':'#2a2f52',Lt=p.t?'#d98a66':'#e08a7a',q=p.sub(-112,0,1),rt=Math.min(50,H-62);q.time=0;
- if(S.d3)q.ell(88,56,57.4,rt+2,'#f4f7ff');q.rect(6,12,164,66,B);bricks(q,9,12,158,64,'#a65441','#c26e54');q.rect(6,12,3,66,D);q.rect(167,12,3,66,D);q.rect(2,76,172,5,Lt);q.rect(2,74.6,172,1.6,D);
- q.ell(88,56,56,rt,Lt);q.ell(88,56,52,rt-4,'#ffc861');q.ell(88,56,40,(rt-4)*.75,'#ffdd92');for(let a=0;a<=8;a++){const k=a/8*Math.PI;q.line(88,56,88+52*Math.cos(k),56+(rt-4)*Math.sin(k),1,'#7a3a34')}
+ // only the upper half of the arch, or it shows below the building
+ const half=(rx,ry,c)=>{const P=[];for(let i=0;i<=48;i++){const a=i/48*Math.PI;P.push([88+rx*Math.cos(a),56+ry*Math.sin(a)])}q.poly(P,c)};
+ if(S.d3)half(57.4,rt+2,'#f4f7ff');q.rect(6,12,164,66,B);bricks(q,9,12,158,64,'#a65441','#c26e54');q.rect(6,12,3,66,D);q.rect(167,12,3,66,D);q.rect(2,76,172,5,Lt);q.rect(2,74.6,172,1.6,D);
+ half(56,rt,Lt);half(52,rt-4,'#ffc861');half(40,(rt-4)*.75,'#ffdd92');for(let a=0;a<=8;a++){const k=a/8*Math.PI;q.line(88,56,88+52*Math.cos(k),56+(rt-4)*Math.sin(k),1,'#7a3a34')}
  q.rect(32,12,112,44,Lt);q.rect(36,12,104,44,'#ffc861');q.rect(48,12,80,44,'#ffdd92');for(let i=0;i<9;i++)q.rect(36+i*13,12,1.2,44,'#7a3a34');q.line(36,56,140,56,1.4,'#7a3a34');
  q.rect(6,12,26,44,B);q.rect(144,12,26,44,B);bricks(q,9,12,22,42,'#a65441','#c26e54',4);bricks(q,145,12,22,42,'#a65441','#c26e54',5);
  for(let x=2;x<174;x+=1.6)if(Math.abs(x-88)>(S.d3?49:57))q.rect(x,80.6,1.7,S.d3?3:3+1.4*Math.sin(x/5)+Math.sin(x/2.3),'#f4f7ff');if(!S.d3)for(let k=8;k<=40;k++){const A=k/48*Math.PI;if(56+rt*Math.sin(A)>80)q.rect(88+56*Math.cos(A)-1.4,56+rt*Math.sin(A)-.6,3.2,2.4+Math.sin(k*1.7),'#f4f7ff')}
