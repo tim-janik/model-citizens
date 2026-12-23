@@ -241,21 +241,32 @@ function groundS(p,S){const W=S.w;
 // ---------- the mountain at either end of the town. u = mm from the outer edge
 const SLOPE=[[0,128],[8,117],[13,109],[21,102],[28,91],[36,86],[43,77],[51,71],[57,58],[62,47],[66,30],[71,20],[76,11]],MW=76;
 const ridge=u=>{for(let i=1;i<SLOPE.length;i++)if(u<=SLOPE[i][0]){const[a,b]=SLOPE[i-1],[c,d]=SLOPE[i];return b+(d-b)*(u-a)/(c-a)}return 11};
-const TUN={x:27,w:24,h:36,r:9};
+// Tunnel mouths, seen from the side: the near pillar at u=a stands in front of the track or path, the far one at u=b behind it.
+// y0, y1: their feet; h: where the arch starts, r: its rise; w: thickness of the pillars
+const TUN={a:31,b:49,y0:6.8,y1:12,h:47,r:9,w:4.4},CAVE={a:11.5,b:21,y0:-5,y1:2,h:24,r:8,w:3.2};
+const stone=i=>i%2?'#8d96a8':'#a9b1c4';
+function pillar(p,x,w,y,h,n){for(let i=0;y<h-.5;i++,y+=4)p.rr(x,y,w,Math.min(3.5,h-y),.8,stone(i+n))}
+// the stones of the arch from the near side (k=0) to the far side (k=8)
+function arch(p,{a,b,h,r,w},k0,k1){const q=p.t===0?w*.45:w*.57;for(let k=k0;k<=k1;k++){const t=k/8*Math.PI;p.ell((a+b)/2-((b-a)/2+w*.36)*Math.cos(t),h+(r+w*.36)*Math.sin(t),q,q,stone(k))}}
+function mouth(p,{a,b,y1,h,r}){const m=(a+b)/2,q=(b-a)/2,dark=(d,c)=>{const P=[[a,y1]];for(let i=0;i<=16;i++){const u=a+(b-d-a)*i/16;P.push([u,h+r*Math.sqrt(Math.max(0,1-((u+d-m)/q)**2))])}P.push([b-d,y1]);p.poly(P,c)};
+ // the far wall catches a little light, and so does the ground, until it's dark behind the near pillar
+ if(p.t>0){dark(0,'#3a3658');dark(q*.3,'#242238');dark(q*.7,'#14131f')}else dark(0,'#14131f')}
 // the whole mountain; front=true leaves out what the train passes in front of
-function mountain(p,front){const st=p.aa?.5:1/p.s,ex=p.aa?.15:0,end=front?TUN.x+TUN.w:MW,top=u=>Math.max(11.4,ridge(u)+1.6*Math.sin(u*1.9)+1.1*Math.sin(u*4.3));
- for(let u=0;u<end;u+=st){const foot=u<26?-5+1.5*Math.sin(u/3):11.4;p.rect(u,foot,st+ex,top(u)-foot,'#4a4a8c')}
+function mountain(p,front){const st=p.aa?.5:1/p.s,ex=p.aa?.15:0,end=front?TUN.b:MW,top=u=>Math.max(11.4,ridge(u)+1.6*Math.sin(u*1.9)+1.1*Math.sin(u*4.3));
+ // the ground stays visible in front of the mountain and inside both mouths
+ for(let u=0;u<end;u+=st){const foot=u<CAVE.a?-5:u<CAVE.b?CAVE.y1:u<TUN.a-TUN.w?CAVE.y1+(TUN.y0-CAVE.y1)*(u-CAVE.b)/(TUN.a-TUN.w-CAVE.b):u<TUN.a?TUN.y0:11.4;p.rect(u,foot,st+ex,top(u)-foot,'#4a4a8c')}
  const inside=(P)=>P.every(([x,y])=>x<end&&y<ridge(x)-3);
  for(const[P,c]of[[[[0,60],[12,96],[20,78],[9,44]],'#5a589f'],[[[20,78],[30,84],[36,62],[25,54]],'#56549b'],[[[0,30],[9,44],[25,54],[22,28]],'#403f85'],[[[36,62],[44,72],[49,64],[46,56]],'#403f85'],[[[53,12],[56,52],[62,36],[66,12]],'#56549b'],[[[66,12],[64,26],[69,18],[73,12]],'#403f85']])if(inside(P))p.poly(P,c);
  const n=p.t===0?10:54;for(let i=0;i<n;i++){const u=rnd(i*7+1)*(MW-6),y=14+rnd(i*11+2)*100,w=p.t===0?4:2+rnd(i)*4,h=p.t===0?1.8:1+rnd(i+5)*2.4,P=[[u,y],[u+w,y+h*.25],[u+w*.8,y+h],[u+w*.15,y+h*.8]];if(inside(P))p.poly(P,i%3?'#3a3a78':'#7775b4')}
  for(let u=0;u<end;u+=st){const T=top(u),c=clamp((T-24)/56)*13*(1+.35*Math.sin(u/2.2)+.2*Math.sin(u*1.3));if(c<.4)continue;p.rect(u,T-c,st+ex,c,'#f4f7ff');if(p.t>0&&c>3)p.rect(u,T-c-1.6,st+ex,1.8,'#bcc4e6')}
- if(front){p.cut(TUN.x,11.5,TUN.w,TUN.h+.5,TUN.r);p.cut(TUN.x+TUN.w-.1,0,5,140)}else{p.rect(TUN.x,12,TUN.w,TUN.h,'#14131f');p.ell(TUN.x+TUN.w/2,12+TUN.h,TUN.w/2,TUN.r,'#14131f');if(p.t>0)for(let i=0;i<9;i++)p.rect(TUN.x+2+rnd(i)*TUN.w*.7,15+rnd(i+9)*30,3,1,'#242238')}
- for(let i=0;i<=8;i++){const a=i/8*Math.PI,x=TUN.x+TUN.w/2+(TUN.w/2+1.6)*Math.cos(a);if(!front||x<end-1)p.ell(x,12+TUN.h+(TUN.r+1.6)*Math.sin(a),p.t===0?2:2.5,p.t===0?2:2.5,i%2?'#8d96a8':'#a9b1c4')}
- for(let i=0;i<9;i++){p.rr(TUN.x-4,12+i*4,4.6,3.5,.8,i%2?'#8d96a8':'#a9b1c4');if(!front)p.rr(TUN.x+TUN.w-.6,12+i*4,4.6,3.5,.8,i%2?'#a9b1c4':'#8d96a8')}
- // cave for people on foot
- p.ell(14,8,9.4,17,'#8d96a8');p.rect(4.6,-5,18.8,13,'#8d96a8');p.ell(14,8,7.4,14.6,'#14131f');p.rect(6.6,-4.4,14.8,13,'#14131f')}
-function mountSpur(p){const st=p.aa?.5:1/p.s;for(let u=0;u<13;u+=st){const top=34-u*1.1+2*Math.sin(u*1.4),foot=-12+u*.35+1.2*Math.sin(u*1.1);p.rect(u,foot,st+(p.aa?.15:0),top-foot,u>11?'#3a3a78':'#4a4a8c')}
- for(let i=0;i<9;i++)p.rect(rnd(i*3)*9,-8+rnd(i*5+1)*34,2.6,1.6,i%2?'#3a3a78':'#6a68a8');p.ell(3,-12,9,2.8,'#f4f7ff')}
+ if(front){p.cut(TUN.a,11.5,TUN.b-TUN.a,TUN.h-11.5,TUN.r);p.cut(TUN.b-.1,0,5,140);arch(p,TUN,0,6)}
+ else{mouth(p,TUN);p.rect(TUN.a,7.5,4,4.5,'#2b2640');if(p.t>0)p.rect(TUN.a+4,7.5,5,3.4,'#5a5268');pillar(p,TUN.b-.6,TUN.w,TUN.y1,TUN.h,1);arch(p,TUN,0,8)}
+ pillar(p,TUN.a-TUN.w,TUN.w+.4,TUN.y0,TUN.h,0);
+ // tunnel for people on foot. Its near side is in mountSpur, in front of them
+ mouth(p,CAVE);(p.t?['#5a5c98','#8f97c8','#b2bfe3']:['#4a4a8c']).forEach((c,i)=>p.rect(CAVE.a+i*2.4,-4,2.5,6,c));pillar(p,CAVE.b-.4,CAVE.w,CAVE.y1,CAVE.h,1);arch(p,CAVE,4,8)}
+function mountSpur(p){const st=p.aa?.5:1/p.s,e=CAVE.a-CAVE.w/2;for(let u=0;u<e;u+=st){const top=45-u*.7+1.6*Math.sin(u*1.4),foot=-12+u*.7+1.2*Math.sin(u*1.1);p.rect(u,foot,st+(p.aa?.15:0),top-foot,'#4a4a8c')}
+ for(let i=0;i<9;i++)p.rect(rnd(i*3)*(e-3),-6+rnd(i*5+1)*42,2.6,1.6,i%2?'#3a3a78':'#6a68a8');p.ell(3,-12,9,2.8,'#f4f7ff');
+ pillar(p,CAVE.a-CAVE.w,CAVE.w+.4,CAVE.y0,CAVE.h,0);arch(p,CAVE,0,4)}
 // ---------- buildings. p: origin at the middle of the lot on the feet line; H: free height above it in mm
 const BLD={};
 const ringC=(cx,cy,r,th)=>{const P=[];for(let i=0;i<=20;i++){const a=(44+i*13.6)*Math.PI/180;P.push([cx+r*.94*Math.cos(a),cy+r*Math.sin(a)])}for(let i=20;i>=0;i--){const a=(44+i*13.6)*Math.PI/180;P.push([cx+(r-th)*.94*Math.cos(a),cy+(r-th)*Math.sin(a)])}return P};
