@@ -194,13 +194,14 @@ Taken: D, T, L, J, S and F2. Every letter or digit also appears in the tower win
 
 A toy photograph of the same town: camera 900 mm away, tilted down 14°, low warm sun from the front left, violet rim light, soft shadows, matte materials (`roughness` .82; paint and rubber .3–.4). `z` points at the viewer: walkers near 0, lamps −22, track −45, building fronts −74, foreground 34–62. The train is scaled by `KT` so that its on-screen position matches 2D at the bezel.
 
-Buildings come for free: `solid()` paints `st` at 4 dots/mm and extrudes each column of opaque dots; narrow parts become thin. `an` is laid over the front as an unlit picture, about 11 times a second. Consequences:
+Buildings come for free: `solid()` paints `st` at 4 dots/mm and extrudes each column of opaque dots; narrow parts become thin, and wide tops are covered in snow. `an` is laid over the front as an unlit picture, about 11 times a second. Consequences:
 
 - Holes in `st` become holes in the building. Avoid stray half-transparent dots around the silhouette.
-- Pixels with red >225, green >170 and blue <185 **glow**. Lit windows should fall in that range; pale walls should not.
+- Pixels with red >225, green >170 and blue more than 80 below red **glow**. Lit windows should fall in that range; pale walls should not.
 - `fg` and `fa` are not drawn. Model those props by hand in the `for(const b of B)` block, as for `station`, `hack` and `hut`.
 - Use `S.d3` in `st` to leave out backdrop items such as trees or the sun.
-- Set a depth other than 34 in the `solid(b, …)` call if the building needs it.
+- Extruded roofs have no slope towards the viewer. For a real one, leave it out of `st` with `S.d3` and add `roof()` or `hip()` after `solid()`, as for `station`, `court` and `hut`. Model heights there are 13 less than in `st`.
+- Set a depth other than 34 in the `solid(b, …)` call if the building needs it. Its third argument is a height above which the front is only a thin gable.
 
 Full models (`square`, `rocket`) `continue` before `solid()`. Build with `box`, `cyl`, `ball`, `add` and `M`. Everything static is merged by `merge()`; **anything you animate must go into its `stop` set**, or it freezes.
 
@@ -260,6 +261,5 @@ When several agents work in parallel, give each one its own `BLD` block and let 
 
 - **`S.bx` is wrong in 2D `an`.** It is set per building only while `st` runs, and afterwards holds the last one. Until `drawView` sets it, use `S.x0 + p.ox/p.s` for the building's world x in 2D.
 - 3D: the blimp exists only in 2D.
-- 3D: the courthouse sandstone (`#ecd9ae`) falls into the glow range and shines like a window.
 - Look 1: `MESSEHALLEN` is slightly wider than its sign.
 - Not yet tried on real hardware when this was written: the framebuffer client on a real console, and frame rates on the X61, X200 and X220.
