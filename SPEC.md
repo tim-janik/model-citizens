@@ -188,7 +188,7 @@ Add a case to `car()`, an offset to `COFF` (cars are 66 mm apart), raise `TRAINL
 3. Draw it in `drawView` or a building's `an`, **and** in `draw` in `art3d.js`.
 4. Add the key to the lists in `index.html` and `README.md`.
 
-Taken: D, T, L, J, S and F2. Every letter or digit also appears in the tower windows. The tiny client forwards only letters, digits, `!` and `?`.
+Taken: D, T, L, J, S, F2 and F9. Every letter or digit also appears in the tower windows. The tiny client forwards only letters, digits, `!` and `?`.
 
 ## 8. 3D
 

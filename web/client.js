@@ -44,7 +44,7 @@ async function ping(){if($('stage').hidden)return;const t0=performance.now()/100
 async function start(full){look0=cfg.look;me=newId();off=null;best=[];W=null;view=null;vkey='';bad=dead=0;if(cfg.look===4&&!window.ART3D){try{for(const s of['three.min.js','art3d.js'])await new Promise((ok,no)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=no;document.head.append(e)})}catch{cfg.look=3}}
  $('setup').hidden=true;$('stage').hidden=false;if(full&&document.documentElement.requestFullscreen)try{await document.documentElement.requestFullscreen()}catch{}
  connect();ping();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
-function stop(){post('/leave',{id:me}).catch(()=>{});if(ES)ES.close();ES=null;cancelAnimationFrame(raf);$('stage').hidden=true;$('setup').hidden=false;if(document.fullscreenElement)document.exitFullscreen();row.ms=[];setTimeout(poll,1700);poll()}
+function stop(){post('/leave',{id:me}).catch(()=>{}).then(poll);if(ES)ES.close();ES=null;cancelAnimationFrame(raf);$('stage').hidden=true;$('setup').hidden=false;if(document.fullscreenElement)document.exitFullscreen();row.ms=[]}
 let prev=0,acc=0,cnt=0,fpsT=0,cost=0;
 function loop(n){raf=requestAnimationFrame(loop);const want=cfg.fps||(cfg.look===4?30:24);if(n-prev<1000/want-4)return;prev=n;
  if(dead&&n-dead>1800)$('nolink').hidden=false;if(!W)return;if(off)off.v+=Math.max(-.004,Math.min(.004,off.to-off.v));
@@ -62,6 +62,8 @@ $('form').onsubmit=e=>{e.preventDefault();start(true)};$('back').onclick=stop;$(
 let barT=0,kT=0;const show=()=>{$('bar').classList.remove('off');$('stage').classList.remove('idle');clearTimeout(barT);barT=setTimeout(()=>{$('bar').classList.add('off');$('stage').classList.add('idle')},2500)};
 $('stage').addEventListener('pointermove',show);
 $('town').addEventListener('pointerdown',e=>{const D=dims(),mm=D.mm*D.d;post('/key',{id:me,k:'click',x:e.clientX*mm,y:(innerHeight-e.clientY)*mm-A.BOT}).catch(()=>{})});
+// F9 goes back and forth between the town and its settings
+addEventListener('keydown',e=>{if(e.key!=='F9'||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;e.preventDefault();if(e.repeat)return;if($('stage').hidden)$('form').requestSubmit();else stop()});
 addEventListener('keydown',e=>{if($('stage').hidden||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='F2'){e.preventDefault();$('fps').hidden=!$('fps').hidden;return}if(e.key.length!==1||e.repeat)return;e.preventDefault();const n=performance.now();if(n-kT<70)return;kT=n;post('/key',{id:me,k:e.key}).catch(()=>{})});
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('stage').hidden)connect()},500)});
 addEventListener('pagehide',()=>{if(!$('stage').hidden)navigator.sendBeacon('/leave',JSON.stringify({id:me}))});

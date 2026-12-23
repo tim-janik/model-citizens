@@ -31,7 +31,7 @@ To start without the form:
 | 4 | 3D | X220 and newer; switches to style 3 by itself if there is no 3D |
 
 More: `&bld=messe` (station, blink, hack, rocket, court, square, hut) picks the building, `&fps=15` slows it down.
-F2 shows frames per second.
+F2 shows frames per second. F9 opens the settings, and F9 there moves back in.
 
 ## Join without a browser (32-bit machines, 1 GB or much less)
 
