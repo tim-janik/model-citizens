@@ -124,7 +124,7 @@ static void usage(FILE *out, const char *self) {
 int main(int argc, char **argv) {
   const char *host = NULL, *self = argv[0], *port = "4040", *pos = "-1", *style = "0", *name = "Tiny", *inch = "10.2", *bld = "", *fps = "12", *dev = "/dev/fb0", *test = NULL;
   char id[40], nm[80], bd[40]; int o, fd;
-  if (argc > 1 && argv[1][0] != '-') { host = argv[1]; argv++; argc--; } /* server first, then options */
+  if (argc > 1 && argv[1][0] != '-') { host = argv[1]; argv[1] = argv[0]; argv++; argc--; } /* server first, then options */
   static const struct option opts[] = {{"help", no_argument, NULL, 'h'}, {0}};
   while ((o = getopt_long(argc, argv, "hp:s:n:i:b:f:d:P:t:", opts, NULL)) != -1) switch (o) {
     case 'h': usage(stdout, self); return 0;
@@ -133,9 +133,9 @@ int main(int argc, char **argv) {
     default: usage(stderr, self); return 2; }
   if (!host && optind < argc) host = argv[optind];
   if (!host) { usage(stderr, self); return 2; }
+  if (test && (sscanf(test, "%dx%d", &sw, &sh) != 2 || sw < 64 || sh < 64 || sw > 8192 || sh > 8192)) { fprintf(stderr, "%s: -t needs WxH, each 64 to 8192, e.g. 1400x1050\n", self); return 2; }
   if ((fd = open(dev, O_RDWR | (test ? O_CREAT : 0), 0644)) < 0) { perror(dev); fprintf(stderr, "Are you in group \"video\"? Is there a framebuffer?\n"); return 1; }
   if (test) {
-    if (sscanf(test, "%dx%d", &sw, &sh) != 2 || sw < 64 || sh < 64 || sw > 8192 || sh > 8192) return 2;
     bpp = 32; stride = sw * 4; ro = 16; go = 8; rl = gl = bl = 8; fblen = (size_t)stride * sh; if (ftruncate(fd, (off_t)fblen)) return 1;
   } else {
     struct fb_var_screeninfo v; struct fb_fix_screeninfo f;
