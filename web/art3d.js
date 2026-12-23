@@ -96,7 +96,8 @@ O.beacon=ball(0,88,0,2,M('#ff6a5a',{e:'#ff3a2a',ei:2}),T)}
   solid(b,b.k==='blink'?44:b.k==='messe'?52:34,b.k==='court'?56:999);
   // roofs that slope backwards. `st` leaves them out for 3D; y is 13 less than there
   if(b.k==='station')roof(X+86,Math.max(58,Math.min(138,Math.min(S.H,205)-46))-9,-91,50,42,1,1,32,'#3d5a80',.45);
-  if(b.k==='hut'){hip(X-3,20,-91,54,40,1,40,21.6,'#f4f7ff');box(X+9,24,-86,6,20,7,'#7a2a2a');box(X+9,43,-86,8,2,9,'#f4f7ff')}
+  if(b.k==='hut'){hip(X-3,20,-91,50,34,.6,34,19.6,'#5a3a26');for(let i=0;i<4;i++)box(X-3,21.6+i*4.4,-73.8,42-i*11.4,1.2,.6,'#8a5a34'); // dark wood, or the snow roof is lost in front of the snow
+   for(const s of[-1,1]){const r=box(0,0,0,35.4,3.6,41,'#f4f7ff');r.position.set(X-3+s*13.4,31.4,-91);r.rotation.z=-s*Math.atan2(21,27)}box(X+9,24,-86,6,20,7,'#7a2a2a');box(X+9,43,-86,8,2,9,'#f4f7ff')}
   if(b.k==='court'){const R='#46527a',St='#ecd9ae',Au=M('#f2b632',{m:{roughness:.35,metalness:.3}});
    for(const s of[-1,1]){roof(X+s*72,36,-91,73,37,70,3,13,R,.35);
     for(let i=0;i<3;i++){const x=X+(s<0?-99:45)+i*21;box(x,36.6,-78,4.8,6.4,9,St);box(x,38.2,-73.4,2.6,3.4,.6,winM);hip(x,43,-78,6.6,10.4,.6,9,3.6,'#f7f9ff')}
