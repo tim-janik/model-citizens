@@ -104,9 +104,10 @@ static void usage(FILE *out, const char *self) {
     "  -n NAME    Screen name (default Tiny)\n"
     "  -i INCHES  Screen diagonal in inches (5 to 90, default 10.2)\n"
     "  -s STYLE   0 chunky (default), 1 16-bit, 2 fine\n"
-    "  -b NAME    Request a building (default automatic)\n"
+    "  -b NAME    Building to start with (default automatic)\n"
     "             messe, station, blink, pizza, lounge, hack, rocket, court,\n"
     "             square, hut\n"
+    "  -r MINUTES Change the scene after this time (0 to 240, default 10, 0 never)\n"
     "  -f FPS     Frames per second (2 to 30, default 12)\n"
     "  -P PORT    Server port (default 4040)\n"
     "  -d PATH    Framebuffer device (default /dev/fb0) or test file\n"
@@ -123,14 +124,14 @@ static void usage(FILE *out, const char *self) {
 }
 
 int main(int argc, char **argv) {
-  const char *host = NULL, *self = argv[0], *port = "4040", *pos = "-1", *style = "0", *name = "Tiny", *inch = "10.2", *bld = "", *fps = "12", *dev = "/dev/fb0", *test = NULL;
+  const char *host = NULL, *self = argv[0], *port = "4040", *pos = "-1", *style = "0", *name = "Tiny", *inch = "10.2", *bld = "", *turn = "10", *fps = "12", *dev = "/dev/fb0", *test = NULL;
   char id[40], nm[80], bd[40]; int o, fd;
   if (argc > 1 && argv[1][0] != '-') { host = argv[1]; argv[1] = argv[0]; argv++; argc--; } /* server first, then options */
   static const struct option opts[] = {{"help", no_argument, NULL, 'h'}, {0}};
-  while ((o = getopt_long(argc, argv, "hp:s:n:i:b:f:d:P:t:", opts, NULL)) != -1) switch (o) {
+  while ((o = getopt_long(argc, argv, "hp:s:n:i:b:r:f:d:P:t:", opts, NULL)) != -1) switch (o) {
     case 'h': usage(stdout, self); return 0;
     case 'p': pos = optarg; break; case 's': style = optarg; break; case 'n': name = optarg; break; case 'i': inch = optarg; break;
-    case 'b': bld = optarg; break; case 'f': fps = optarg; break; case 'd': dev = optarg; break; case 'P': port = optarg; break; case 't': test = optarg; break;
+    case 'b': bld = optarg; break; case 'r': turn = optarg; break; case 'f': fps = optarg; break; case 'd': dev = optarg; break; case 'P': port = optarg; break; case 't': test = optarg; break;
     default: usage(stderr, self); return 2; }
   if (!host && optind < argc) host = argv[optind];
   if (!host) { usage(stderr, self); return 2; }
@@ -154,7 +155,7 @@ int main(int argc, char **argv) {
   while (!quit) {
     char rq[500]; uint8_t h[16]; int s = dial(host, port), nl = 0; uint32_t len;
     if (s < 0) { sleep(2); continue; }
-    snprintf(rq, sizeof rq, "POST /tiny/feed?id=%s&name=%s&pos=%d&look=%d&inch=%.1f&w=%d&h=%d&fps=%d&bld=%s HTTP/1.0\r\nHost: x\r\nContent-Length: 2000000000\r\n\r\n", id, nm, atoi(pos), atoi(style), atof(inch), sw, sh, atoi(fps), bd);
+    snprintf(rq, sizeof rq, "POST /tiny/feed?id=%s&name=%s&pos=%d&look=%d&inch=%.1f&w=%d&h=%d&fps=%d&turn=%.1f&bld=%s HTTP/1.0\r\nHost: x\r\nContent-Length: 2000000000\r\n\r\n", id, nm, atoi(pos), atoi(style), atof(inch), sw, sh, atoi(fps), atof(turn), bd);
     if (write(s, rq, strlen(rq)) < 0) { close(s); sleep(2); continue; }
     while (nl < 2 && !need(s, h, 1, host, port, id)) { if (h[0] == '\n') nl++; else if (h[0] != '\r') nl = 0; }
     if (nl == 2 && !need(s, h, 10, host, port, id) && !memcmp(h, "TT1\n", 4)) {
