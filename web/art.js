@@ -504,10 +504,8 @@ BLD.pizza={n:'Pizza corner',w:208,food:1,st(p,S,H){const C='#f2e3c8',I='#2b2640'
  p.rect(19,12,72,15.6,Wd);if(p.t>0)for(let x=23;x<91;x+=6)p.rect(x,12,.7,15.6,'#5a3a26');p.rect(17,27.6,76,2.6,'#a5703f');awning(p,17,76,61,7,9,'#2f6b4f');
  p.rr(32,69,46,12,1.4,'#14131f');p.text('PIZZA',55,70.8,6.6,'#ffd772');p.rect(32,80.6,46,1.6,'#f4f7ff')},
  an(p,S,H,c){const t=c.t,ch=Math.min(H-12,100);
- // the cooks stand behind their counters: paint over their legs, or in 3D take them out of the picture in front
- const hide=(x,y,w,h,c)=>S.d3?p.cut(x,y,w,h):p.rect(x,y,w,h,c);
- p.rect(-61,37,12,7,'#14131f');p.rect(-60,37,10,2.6+Math.sin(t*3),'#f07a2c');person(p,COOKS[0],'cook0',-35,28,t*.4,-1,true,{noshadow:1});hide(-44,27.4,18,5,'#f2e3c8');hide(-44,32,18,2,'#8a5a34');
- person(p,COOKS[1],'cook1',37,23,t*.4,1,true,{noshadow:1});hide(28,21,18,6.8,'#8a5a34');hide(28,27.6,18,2.6,'#a5703f');
+ p.rect(-61,37,12,7,'#14131f');p.rect(-60,37,10,2.6+Math.sin(t*3),'#f07a2c');person(p,COOKS[0],'cook0',-35,28,t*.4,-1,true,{noshadow:1});mask(p,S,-44,27.4,18,5,'#f2e3c8');mask(p,S,-44,32,18,2,'#8a5a34');
+ person(p,COOKS[1],'cook1',37,23,t*.4,1,true,{noshadow:1});mask(p,S,28,21,18,6.8,'#8a5a34');mask(p,S,28,27.6,18,2.6,'#a5703f');
  // dough in the air, fire in the oven, smoke above
  {const u=t*.8%1,y=43+(c.pizza?16:11)*4*u*(1-u),k=1.1+1.5*Math.abs(Math.sin(t*4));p.ell(47,y,5.6,k+.6,'#a5703f');p.ell(47,y+.2,5,k,'#fff3dc')}
  for(let i=0;i<3;i++){const h=5+2*Math.sin(t*5+i*2),x=66+i*4;p.poly([[x-3,30.2],[x+3,30.2],[x,30+h]],['#f0592a','#ffb02e','#f0592a'][i])}if(p.t>1)p.glow(70,34,16,'#ff9a52',.4);
@@ -540,7 +538,244 @@ BLD.lounge={n:'Congress Lounge',w:200,dance:1,st(p,S,H){const W='#4b5677',Lg='#6
  for(let i=0;i<8;i++)p.rect(-15.6+i*4,36,2.6,2+7*Math.abs(Math.sin(t*(1.6+i%3*.5)+i)),i%2?'#ffd772':'#f07a2c');
  [[-84,3],[-70,6],[-57,7],[57,1],[70,0],[83,4]].forEach(([x,k],i)=>{const b=t*2+i*.25;person(p,RES[k],'R'+k,x,34.6,t+i*.17,Math.floor(b/4)%2?1:-1,false,{in:1,hop:3*Math.abs(Math.sin(b*Math.PI))})});
  for(let i=0;i<10;i++)p.rect(-80+i*16,-4,15.2,5.5,tile(t,i))}};
-const ORDER=['messe','station','blink','pizza','lounge','hack','rocket','court','square','hut'];
+// ---------- more places of a congress, all run by volunteers. What matters is above y 47, where the train doesn't hide it
+const roofY=(H,m)=>Math.min(H-21,m); // where the wall ends if a sign stands on the roof
+// somebody from ALL who works here
+const who=(p,k,x,y,t,d=-1,o={})=>person(p,ALL[k],k,x,y,t*.4+k*.3,d,!o.go,{noshadow:1,...o});
+// hide the legs of somebody behind a counter. In 3D the moving picture lies on the front, so cut a hole into it
+const mask=(p,S,x,y,w,h,c)=>S.d3?p.cut(x,y,w,h):p.rect(x,y,w,h,c);
+const sign=(p,x,y,w,str,c='#ffd772',bg='#14131f')=>{p.rr(x-w/2,y,w,12,1.4,bg);p.text(str,x,y+(p.t===0?1.6:p.t===1?3:3.2),5.8,c);p.rect(x-w/2,y+11.4,w,1.6,'#f4f7ff')};
+// a counter from x0 to x1: `hide` paints it again over the person who stands at x
+const counter=(p,x0,x1,y,c)=>{p.rect(x0,34,x1-x0,y-34,c);p.rect(x0-2,y-.6,x1-x0+4,2.6,'#a5703f')};
+const hide=(p,S,x,y,c,w=22)=>{mask(p,S,x-w/2,34.2,w,y-34.8,c);mask(p,S,x-w/2,y-.6,w,2.6,'#a5703f')};
+// ground floor: wall, darker right side, windows, a door and the floor of the storey above
+const ground=(p,x0,x1,c,door=0)=>{p.rect(x0,12,x1-x0,21,c);p.rect(x1-5,12,5,21,dk(c,.4));for(let x=x0+7;x<x1-15;x+=p.t===0?22:18)if(Math.abs(x+5-door)>15)win(p,x,18,10,8.6);
+ p.rect(door-8,12,16,17,'#14131f');for(const a of[-6.8,.6]){p.rect(door+a,12,6.2,15.4,'#7a2a2a');p.rect(door+a+1.4,18,3.2,6.4,'#ffd772')}p.rect(x0-2,32,x1-x0+4,2.2,lt(c,.4))};
+const steam=(p,x,y,t,n=4,h=18,k=1)=>{for(let j=0;j<n;j++){const a=(t/4+j/n)%1;p.ell(x+(a*7+Math.sin(a*8)*1.5)*k,y+a*h,(1.3+a*2.6)*k,(1.1+a*2.2)*k,a<.5?'#f4f7ff':'#c9bcd6')}};
+// a speech bubble whose tip points at x,y-4
+function bubble(p,x,y,str,c='#d6402b'){const k=p.t===0?1.4:1,l=str.length>1;p.rr(x-8.5*k,y,17*k,15*k,2,'#231f3a');p.rr(x-7.6*k,y+.9,15.2*k,13.2*k,1.6,'#ffffff');p.poly([[x-2,y+1],[x+3,y+1],[x,y-4]],'#ffffff');p.text(str,x,y+(l?5:3),l?5.6:8.4,c)}
+const TOPICS=['LOETEN','MESH','RUST','VIM','EMACS','FUNK','TEE','LINUX','SYNTHS','RISC-V','GNU','RETRO','MODEM','ROBOTS','3D']; // of the small sessions, at most 6 letters
+
+// ---- coffee lab: a moka pot one can live in, and a bar for hand ground beans, poured by hand, by siphon or by machine
+const mokaK=H=>(Math.min(H-13,112)-12)/77;
+function carafe(p,x,y,c='#a9cfe6'){p.poly([[x-4,y],[x+4,y],[x+1.4,y+6.4],[x-1.4,y+6.4]],c);p.poly([[x-4,y],[x+4,y],[x+2.6,y+3],[x-2.6,y+3]],'#5a3a26')}
+BLD.coffee={n:'Coffee lab',w:176,coffee:1,st(p,S,H){const top=roofY(H,96),D='#5a3a26',q=p.sub(-58,12,mokaK(H)),A='#8d96a8',B='#626c8c',L='#c9cfe0';
+ for(const[y0,y1,a,b]of[[0,30,21,16],[34,64,15,21]]){q.poly([[-a,y0],[a,y0],[b,y1],[-b,y1]],A);q.poly([[a*.4,y0],[a,y0],[b,y1],[b*.4,y1]],B);q.poly([[-a,y0],[-a*.55,y0],[-b*.55,y1],[-b,y1]],L)}
+ q.rect(-17,30,34,4,'#4b5677');q.poly([[-19.6,60],[-28,67],[-16.8,44]],L);q.poly([[18,63],[31,63],[29,35],[24.4,35],[25.4,57.6],[18,57.6]],'#14131f');q.poly([[-21,64],[21,64],[5,71],[-5,71]],A);q.poly([[-21,64],[-17,64],[-3,69],[10,69],[5,72],[-5,72]],'#f4f7ff');q.ell(0,74,3.4,3.2,'#14131f');
+ q.rr(-6,0,12,19,5,'#4a2c34');q.rr(-4.4,0,8.8,17.2,4,'#ffd772');q.ell(0,48,7.4,7.4,'#4a2c34');q.ell(0,48,5.6,5.6,'#ffd772');q.rect(-.5,42.6,1,11,'#4a2c34');q.rect(-5.6,47.6,11,1,'#4a2c34');q.ell(-13,15,2.2,2.2,'#f2b632');
+ // the bar
+ p.rect(-22,12,106,top-12,'#7a5a3c');p.rect(79,12,5,top-12,D);p.rect(-22,12,44,21,'#8a5a34');ground(p,20,84,'#8a5a34',58);p.rect(-24,32,48,2.2,lt('#8a5a34',.4));p.rect(-18,34,97,top-38,'#4a2c34');p.vgrad(-16.6,45,94,top-50,['#e8a65a','#ffdf9a']);
+ for(const[x,c]of[[-15,'#c9a878'],[-4,'#d9b98a'],[-9.6,'#b9986a']]){const y=x===-9.6?20:12;p.rr(x,y,12,9.4,3,c);p.rect(x+3,y+3,6,3,D)} // sacks of beans
+ for(let y=top-13,r=0;y>64;y-=13,r++){p.rect(-16.6,y,94,1.6,'#8a5a34');for(let i=0;i<(p.t===0?7:11);i++){const w=p.t===0?13:8.4,x=-14+i*w;if(x>40&&!r)break;p.rect(x,y+1.6,w*.62,6.4,rnd(i+r*9)>.3?'#5a3a26':'#a5703f');p.rect(x,y+7,w*.62,1.4,['#d6402b','#2f6b4f','#3f86b5'][i%3])}}
+ counter(p,-20,81,46,D);
+ // hand filter, siphon, grinder, espresso machine
+ p.rect(-17,48,11,1.4,'#3a3550');p.rect(-17,48,1.4,15,'#3a3550');p.rect(-17,61.6,8,1.4,'#3a3550');carafe(p,-9.4,49.4);p.poly([[-14,63],[-4.8,63],[-8.4,56.6],[-10.6,56.6]],'#ffffff');
+ p.rect(14.4,48,8,1.4,'#3a3550');p.rect(21.4,48,1.2,18,'#3a3550');p.ell(17,54,3.8,3.6,'#a9cfe6');p.rect(16.2,57,1.6,4,'#a9cfe6');p.ell(17,63.4,3.6,3.6,'#a9cfe6');
+ p.rr(43,48,8,9,1,'#3a3550');p.poly([[42,63],[52,63],[49,57],[45,57]],'#a9cfe6');p.poly([[43,61.6],[51,61.6],[49,57],[45,57]],D);
+ p.rr(54,48,23,15,2,'#d6402b');p.rect(54,57.4,23,3,'#f4f7ff');p.rect(56,48,19,5.6,'#14131f');for(const x of[60,69]){p.rect(x-1.6,53.4,4,2.2,'#c9cfe0');p.rect(x+1,54,5,1.2,D)}for(let i=0;i<4;i++)p.rect(56+i*5,63,3.6,2.6,'#ffffff');
+ sign(p,30,top,58,'KAFFEE');snowcap(p,-22,1,top,2.2);snowcap(p,59,84,top,2.2)},
+ an(p,S,H,c){const t=c.t,top=roofY(H,96),k=mokaK(H);steam(p,-58-27*k,12+68*k,t,4,16,1.2);
+ // pouring in slow circles; the water runs through into the jug
+ const a=Math.sin(t*1.6),x=-9.4+a*1.4;who(p,VOL.barista,4,39,t,-1);hide(p,S,4,46,'#5a3a26');p.rr(-3.4+a,64,6.4,6,1.4,'#c9cfe0');p.line(-3+a,66,x-.4,69.6,1,'#c9cfe0');p.line(x,69,x,62,.6,'#a9cfe6');p.line(-9.4,56.4,-9.4,52,.5,'#5a3a26');
+ who(p,14,32,39,t,1);hide(p,S,32,46,'#5a3a26');p.line(47,63,47+3.6*Math.cos(t*5),65+1.1*Math.sin(t*5),1,'#3a3550');
+ p.rect(15.4,49.4,3.2,1.4+Math.abs(Math.sin(t*6)),'#6fb4ff');for(let i=0;i<3;i++)p.ell(16+rnd(i)*2.4,52+((t*3+i*1.4)%4),.5,.5,'#ffffff');p.rect(14.6,61,4.8,1+2*(.5+.5*Math.sin(t*.7)),'#5a3a26');
+ for(const x of[60.2,69.2])p.line(x,53,x,49.6,.6,'#c98a5a');for(const x of[58.6,67.6])p.rect(x,48,3.4,2.2,'#ffffff');steam(p,64,65,t+1,3,8,.6);if(p.t>1)p.glow(30,top-8,26,'#ffe9a8',.25)}};
+
+// ---- kids space: two towers of a toy castle, a slide into the ball pit. Pedal cars race in the snow in front of it
+const PIT=['#d6402b','#f2b632','#3f86b5','#5fae7a','#f7f9ff','#8a6fa8'],slideY=(u,T)=>46+(T-56)*Math.pow(1-u,1.5);
+// where the pedal cars are, seen from the middle of the building; y as for the feet of a person
+const karts=t=>[0,1].map(i=>{const a=t*(i?.33:.42)+i*2.6,x=72*Math.sin(a),d=Math.cos(a)<0?-1:1;return{c:i?VOL.racer:VOL.driver,x,y:i?-13:-21,d,ph:((x*d/17.5)%1+1)%1}});
+BLD.kids={n:'Kids space',w:178,st(p,S,H){const T=Math.min(H-31,92);
+ const tower=(x,w,y,c,r)=>{p.rect(x-w/2,12,w,y-12,c);p.rect(x+w/2-4,12,4,y-12,dk(c,.3));p.rect(x-w/2-2,y-4,w+4,4,lt(c,.5));p.poly([[x-w/2-4,y],[x+w/2+4,y],[x,y+w*.72]],r);p.poly([[x+2,y],[x+w/2+4,y],[x,y+w*.72]],dk(r));p.poly([[x-w/2-4,y],[x-w/2+2,y],[x,y+w*.72]],'#f4f7ff')};
+ tower(-69,28,T,'#e9a24a','#d6402b');tower(73,24,T-11,'#6fa5cf','#2f6b4f');
+ p.rr(-75,12,12,17,5,'#4a2c34');win(p,-74,36,10,9);p.rr(-70,T-14,14,13,4,'#4a2c34');win(p,68,T-29,9,9);p.rect(68,12,10,14,'#4a2c34');
+ // slide with its posts, then the pit
+ for(const u of[.25,.62]){const x=-54+u*58;p.rect(x,12,2,slideY(u,T)-12,'#f2b632')}
+ {const a=[],b=[],r=[];for(let i=0;i<=12;i++){const x=-57+i*5.1,y=slideY(i/12,T);a.push([x,y+1]);b.unshift([x,y-4]);r.unshift([x,y+3.6])}p.poly([...a,...r],'#a12c22');p.poly([...a,...b],'#d6402b')}
+ p.rect(3,12,56,32,'#3f86b5');for(let i=0;i<4;i++){p.rect(3+i*14,12,14,32,i%2?'#f2e3c8':'#3f86b5');p.ell(10+i*14,28,4.6,4.6,['#f2b632','#d6402b','#d6402b','#5fae7a'][i])}p.rect(1,42.4,60,2.6,'#f7f9ff');
+ if(!S.d3)for(let r=2;r>=0;r--)for(let i=0;i<(p.t===0?9:13);i++){const w=p.t===0?6:4.2;p.ell(5.5+i*w+(r%2)*2,46+r*2.5-(r===2?Math.abs(i/(p.t===0?8:12)-.5)*4:0),2.7,2.6,PIT[Math.floor(rnd(i*7+r*31)*6)])}
+ p.line(-54,T+7,62,T-3,.7,'#2b2640');for(const x of[-22,30])p.line(x,T+7-(x+54)*.086,x,T-1,.7,'#2b2640');sign(p,4,T-9,62,'KIDSPACE','#ffffff','#8a5fa0')},
+ an(p,S,H,c){const t=c.t,T=Math.min(H-31,92),v=t%5;
+ // one after the other comes down the slide and lands in the balls
+ const K=[15,16][Math.floor(t/5)%2],u=v/1.7;if(u<1){const e=u*u*.5+u*.5;who(p,K,-52+e*57,slideY(e,T)+1,t,1,{sit:1})}
+ for(const[k,x,o]of[[31-K,45,0],[10,29,1.7],[K,12,3.1]]){if(k===K&&u<1)continue;const b=Math.max(0,Math.sin(t*2.4+o))*3;who(p,k,x,37+b,t,x>30?-1:1);mask(p,S,x-10,30,20,12.4,'#3f86b5')}
+ if(!S.d3)for(let i=0;i<4;i++){p.rect(3+i*14,28,14,14.4,i%2?'#f2e3c8':'#3f86b5');p.ell(10+i*14,28,4.6,4.6,['#f2b632','#d6402b','#d6402b','#5fae7a'][i])}
+ p.rect(3,42.4,56,2.6,'#f7f9ff');for(let i=0;i<(p.t===0?9:13);i++)p.ell(5.5+i*(p.t===0?6:4.2),46.4+Math.abs(Math.sin(t*2.4+i*1.9))*1.4,2.7,2.6,PIT[(i*5+1)%6]);
+ for(let i=0;i<4;i++){const a=(t*.7+i*.27)%1;p.ell(12+i*12+a*6*(i%2?1:-1),47+34*a*(1-a)*(.6+rnd(i+Math.floor(t*.7+i*.27)*4)),2.3,2.3,PIT[(i*2+Math.floor(t*.7+i*.27))%6])}},
+ fa(p,S,H,c){for(const k of karts(c.t).reverse())person(p,ALL[k.c],k.c,k.x,k.y,k.ph,k.d,false)}};
+
+// ---- waffle bakery: a market hut where visitors bake pancakes and waffles themselves
+function waffle(p,x,y,r){p.ell(x,y,r,r,'#8a5a34');p.ell(x,y,r*.9,r*.9,'#e9a84a');const n=p.t===0?2:3;for(let i=-n;i<=n;i++){const a=i*r*.9/(n+.6),l=Math.sqrt(Math.max(0,(r*.9)**2-a*a));p.rect(x+a-.6,y-l,1.2,2*l,'#b9752c');p.rect(x-l,y+a-.6,2*l,1.2,'#b9752c')}}
+const heart=(p,x,y,k,c)=>p.poly([[x,y-k],[x-k*1.2,y+k*.4],[x-k*.6,y+k],[x,y+k*.5],[x+k*.6,y+k],[x+k*1.2,y+k*.4]],c);
+const HOTPAN=[[-22,0],[14,1.3],[56,2.4]];
+BLD.waffle={n:'Waffle bakery',w:164,waffle:1,st(p,S,H){const e=Math.min(H-33,84),D='#5a3a26',r=clamp((H-e+2)/2-5,12,22);
+ p.rect(-74,12,148,e-12,'#8a5a34');p.rect(68,12,6,e-12,D);if(p.t>0)for(let x=-68;x<68;x+=8)p.rect(x,12,.7,22,D);p.rect(-68,34,136,e-34,'#4a2c34');p.vgrad(-66,45,132,e-47,['#ffc861','#ffe9a8']);
+ for(const x of[-54,-30,24,48])heart(p,x,22.4,4.8,'#d6402b');p.rr(-9,14,18,15,1,'#14131f');if(p.t>0)for(const y of[18,21.4,24.8])p.rect(-6.4,y,rnd(y)*4+8,1.1,'#f4f7ff'); // hearts, a slate with the prices
+ // shelf with jars and ladles, the counter, bowls, irons and stoves
+ p.rect(-66,e-8,132,1.4,'#8a5a34');for(let i=0;i<9;i++)if(i%4!==3)p.rect(-62+i*14,e-6.6,6,4.6,['#d6402b','#fff3dc','#8a6fa8','#5fae7a'][i%4]);counter(p,-72,72,46,'#a5482f');
+ p.poly([[-68,53.4],[-54,53.4],[-57,48],[-65,48]],'#a9cfe6');p.rect(-67,52.6,12,1.4,'#fff3dc');p.line(-59,53,-55,60,1,D);
+ for(const[x]of HOTPAN)p.rr(x-8,48,16,3,.8,'#3a3550');for(let i=0;i<4;i++)p.rect(29,48+i*1.8,11,1.5,i%2?'#e9a84a':'#f2c879');
+ // roof with a waffle that grows with the screen
+ p.poly([[-80,e],[80,e],[64,e+13],[-64,e+13]],'#7a2f3a');p.poly([[46,e],[80,e],[64,e+13],[46,e+13]],dk('#7a2f3a'));p.rect(-81,e-1.6,162,3,'#f4f7ff');snowcap(p,-64,64,e+12.4,2.6);
+ sign(p,-20,e+(H>112?14:9),62,'WAFFELN');p.rect(44,e+12,3,8,D);waffle(p,45.6,e+6+r,r)},
+ an(p,S,H,c){const t=c.t,C='#a5482f';
+ [[VOL.baker,-42,1],[17,-4,-1],[18,33,1]].forEach(([k,x,d])=>{who(p,k,x,39,t,d);hide(p,S,x,46,C,20)});
+ // irons open and close, a pancake flies
+ HOTPAN.forEach(([x,o],i)=>{const u=(t/5+o)%1;if(i<2){const open=u>.7;p.rect(x-7,50.6,14,1.6,open||u<.06?'#f2b632':'#3a3550');if(open){p.line(x-7,51.6,x-9,63,2.2,'#3a3550');p.rect(x-6,51.4,12,1.4,'#e9a84a')}else p.rr(x-8,51,16,3.2,1,'#3a3550');if(u>.45)steam(p,x,54,t+i,3,12,.7)}
+  else{p.line(x+7,51,x+15,53,1.3,'#14131f');p.rect(x-7.4,50.4,15,1.8,'#14131f');const v=(t/2.4)%1,y=v<.5?52+88*v*(.5-v)*4*.36:52,w=v<.5?Math.abs(Math.cos(v*12.6)):1;p.ell(x,y+.4,1.6+4.8*w,1+2.4*(1-w),'#e9a84a');for(let k=0;k<3;k++)p.rect(x-5+k*4,47+Math.abs(Math.sin(t*7+k)),2.2,1.6,'#6fb4ff')}});
+ // hearts of everybody who likes them
+ for(let i=0;i<(c.waffle?6:2);i++){const a=(t/5+i/(c.waffle?6:2))%1,x=-46+i*24+Math.sin(a*7+i)*3,y=66+a*(H-74),k=a<.8?2.2:2.2*(1-a)*5;if(k>.4)heart(p,x,y,k,'#ff6a5a')}}};
+
+// ---- round table: a small stage under a dome, two people on it, and an audience that joins in
+BLD.round={n:'Round table',w:192,st(p,S,H){const h=Math.min(H-13,118)-34,half=(rx,ry,c,y=34)=>{const P=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI;P.push([rx*Math.cos(a),y+ry*Math.sin(a)])}p.poly(P,c)};
+ half(95,h+2.4,'#f4f7ff');half(94,h,'#3f7a8a');half(86,h-5,'#2a2f52');half(80,h-9,'#3b2f5e');p.poly([[-5,34+h-8],[5,34+h-8],[34,34],[-34,34]],'#6a4a6e');if(p.t>0)p.poly([[-3,34+h-8],[3,34+h-8],[21,34],[-21,34]],'#8a5f6a');
+ p.rect(-95,12,190,20,'#2f5f6c');p.rect(88,12,7,20,'#224450');p.rect(-96,31,192,3,'#8fc0c8');for(let i=0;i<13;i++)p.ell(-84+i*14,15.6,1.4,1.4,'#ffd772');p.rr(-46,17.6,92,12,1.4,'#14131f');p.text('RUNDER TISCH',0,p.t===0?19:21,5.4,'#ffd772');
+ for(const[x,y,w]of[[-73,8,24],[-55,4,14],[49,8,24],[41,4,14]])p.rect(x,34,w,y,'#7a3d5c'); // steps for the audience
+ p.rr(-27,33.6,54,4,1.6,'#a5703f');p.rect(-27,33.6,54,1.4,'#5a3a26');p.line(0,34+h-6,0,34+h-13,.7,'#14131f');p.poly([[-7,34+h-17],[7,34+h-17],[3,34+h-12],[-3,34+h-12]],'#d6402b');p.rect(-.6,34+h,1.4,8,'#2b2640')},
+ an(p,S,H,c){const t=c.t,h=Math.min(H-13,118)-34,turn=Math.floor(t/3),k=turn%4,w=Math.sin(t*3)*1.2;p.poly([[.6,42+h],[11,40+h+w],[.6,37+h]],'#f2b632');p.ell(0,34+h-17,4.6,1.6,'#ffe9a8');if(p.t>1)p.glow(0,34+h-19,20,'#ffe9a8',.4);
+ const seat=[[-65,42,11],[-49,38,1],[-35,34,13],[35,34,8],[49,38,14],[65,42,3]],ask=Math.floor(rnd(turn)*6); // who from the audience has the word
+ seat.forEach(([x,y,n],i)=>{const on=k%2&&i===ask,d=x<0?1:-1;who(p,n,x,y,t+i,d,{hop:on?Math.abs(Math.sin(t*5))*1.2:0});if(on)p.line(x+d*3,y+12,x+d*6,y+25,2,ALL[n].top)});
+ for(const[x,n,d]of[[-14,17,1],[14,6,-1]])who(p,n,x,37.4,t,d);p.ell(0,46.4,8,1.8,'#5a3a26');p.ell(0,47.2,8,1.6,'#a5703f');p.rect(-1,37.4,2.2,8.6,'#5a3a26');p.rect(-3.4,48,2,2.8,'#a9cfe6');p.rect(2,48,2,2.8,'#d6402b');
+ if(t%3>.4){if(k%2){const[x,y]=seat[ask];bubble(p,x*.93,Math.min(y+30,H-17),'?')}else bubble(p,k?14:-14,Math.min(68,H-17),k?'!':'...','#3f86b5')}}};
+
+// ---- birds of a feather: nesting boxes for people. Whoever has a topic hangs out a sign, and a flock drops in
+const NEST=[[-57,0,'#5fae7a','#2f6b4f'],[0,9,'#e08a7a','#7a2f3a'],[57,3,'#6fa5cf','#39425f']],nestY=(H,i)=>46+NEST[i][1]*clamp((H-94)/9,.6,2.4)+clamp((H-110)*.3,0,20);
+BLD.bof={n:'Birds of a feather',w:176,st(p,S,H){NEST.forEach(([x,,c,r],i)=>{const y=nestY(H,i),D='#5a3a26';p.rect(x-3,12,6,y-12,'#8a5a34');p.rect(x+1,12,2,y-12,D);p.poly([[x-3,y-10],[x-14,y],[x-10,y],[x-3,y-6]],D);p.poly([[x+3,y-10],[x+14,y],[x+10,y],[x+3,y-6]],D);
+  for(const a of[-19,-12])p.rect(x+a,12,1.2,y-12,D);for(let k=16;k<y-2;k+=5)p.rect(x-19,k,8,1.2,D);
+  p.rect(x-25,y,50,27,c);p.rect(x+20,y,5,27,dk(c,.35));if(p.t>0)for(let k=1;k<4;k++)p.rect(x-25,y+k*6.8,50,.6,dk(c,.25));p.rr(x-21,y+2,39,26.4,12,D);p.rr(x-19.6,y+3,36.2,24,11,'#ffd08a');p.rect(x-21,y+1.6,39,2.2,D);
+  p.poly([[x-30,y+26],[x+30,y+26],[x,y+39]],r);p.poly([[x,y+26],[x+30,y+26],[x,y+39]],dk(r));p.poly([[x-30,y+26],[x-24,y+26],[x,y+36.4],[x+24,y+26],[x+30,y+26],[x,y+40.4]],'#f4f7ff');p.rect(x-26,y-2,52,2.6,'#a5703f')});
+  p.poly([[-31,12],[-27,12],[-29,26]],'#8a5a34');p.rr(-40,14,22,13,1.4,'#14131f');p.text('BOF',-29,p.t===0?16:18,5.4,'#ffd772');for(const x of[27,31])p.rect(x-4,12,1.4,7,'#5a3a26');p.rect(20,18,16,1.8,'#a5703f')},
+ an(p,S,H,c){const t=c.t;NEST.forEach(([x,,,r],i)=>{const y=nestY(H,i),s=t/23+i*.37,m=Math.floor(s),u=(s-m)*23,n=2+Math.floor(rnd(m*5+i)*2),first=Math.floor(rnd(m*3+i*11)*9);
+  // they come one by one and leave together
+  for(let k=0;k<n;k++)if(u>k*1.4+.6&&u<21.4){const X=n>2?x-13+k*12:x-9+k*16;who(p,[1,13,8,14,2,18,0,11,9,17,4][first+k],X-1,y+3.4,t+k,k<n/2?1:-1,{hop:u<k*1.4+1?3:0})}
+  if(u>4&&u<21&&t%2.4>.5){const k=Math.floor(t/2.4)%n,X=n>2?x-13+k*12:x-9+k*16;for(let j=0;j<3;j++)p.ell(X-2.6+j*2.8,y+31+Math.abs(Math.sin(t*4+j))*1.2,p.t===0?1:1.1,1.1,'#ffffff')}
+  if(u>.6&&u<21.4){for(const a of[-12,12])p.rect(x+a,y-4,.8,4,'#2b2640');p.rr(x-22,y-14.4,44,11,1.2,'#14131f');p.text(TOPICS[Math.floor(rnd(m*7+i*13)*TOPICS.length)],x,y-(p.t===0?13.4:11.8),5,'#ffe9a8')}});
+ // the feathered ones sit on the roofs, always next to their own kind
+ for(let i=0;i<7;i++){const h=i<3?0:i<5?1:2,[x]=NEST[h],y=nestY(H,h),a=(i%3-1)*7+3,b=Math.max(0,Math.sin(t*3+i*2.3)-.6)*5,X=x+a,Y=y+39-Math.abs(a)*.43+b,C=['#d6402b','#3f86b5','#f2b632'][h],d=rnd(Math.floor(t/2)+i)>.5?1:-1;if(Y>H-3)continue;p.ell(X,Y+2.2,2.5,2,C);p.ell(X+d*1.8,Y+4.2,1.6,1.5,C);if(p.t>0){p.poly([[X+d*3,Y+4.8],[X+d*5,Y+4],[X+d*3,Y+3.4]],'#f07a2c');p.poly([[X-d*2,Y+2.6],[X-d*5.4,Y+3.6],[X-d*2,Y+1.4]],dk(C))}}}};
+
+// ---- heaven: where the angels sign up for their shifts, on a cloud
+BLD.heaven={n:'Heaven',w:184,st(p,S,H){const top=roofY(H-5,92),W='#dfe5f6',G='#e0a52c',puffs=[[-84,24,11],[-70,30,13],[-52,26,15],[-30,24,14],[-8,26,14],[16,24,14],[38,27,15],[60,25,14],[76,29,12],[87,22,9]];
+ for(const x of[-60,-24,24,60])p.rect(x-1.4,12,2.8,12,'#8a6fa8');for(const[x,y,r]of puffs)p.ell(x,y-3,r+1,r*.8,'#aebae0');for(const[x,y,r]of puffs)p.ell(x-1,y,r,r*.82,'#f4f7ff');
+ // hall: columns, a sky blue wall, gold on the edges
+ p.rect(-70,36,140,top-36,'#aebae0');p.vgrad(-68,37,136,top-41,['#2a4a78','#4f9acb','#a9cfe6']);for(const[x,y,r]of[[-22,top-12,5],[-15,top-10,6],[52,top-10,5]])p.ell(x,y,r*1.5,r*.6,'#d8e6f6');
+ for(const x of[-70,-4,64]){p.rect(x-1,36,9,3,W);p.rect(x,36,7,top-40,W);p.rect(x+5,36,2,top-40,'#aebae0');p.rect(x-1,top-7,9,3,W)}
+ p.rect(-75,34,150,3,W);p.rect(-75,34,150,1,G);p.rect(-75,top-4,150,5,W);p.rect(-75,top-4,150,1.4,G);snowcap(p,-75,75,top+.8,2.2);
+ p.rr(6,49,54,Math.min(24,top-55),1.2,'#14131f'); // the board with the shifts
+ p.rr(-59,37,36,12,1.4,'#8a5a34');p.rect(-61,48,40,2.4,'#a5703f');heart(p,-41,42.6,4.2,'#d6402b');
+ for(let i=0;i<5;i++)p.rect(-96+i*3.6,12+i*4.4,9,1.8,'#c9cfe0');sign(p,0,top+1,60,'HIMMEL','#ffe9a8','#2f5f96')},
+ an(p,S,H,c){const t=c.t,top=roofY(H-5,92),G='#ffd23f';
+ hoop(p,0,Math.min(H-4,top+17)+Math.sin(t)*.6,36,3.2,p.t===0?1.8:2.2,G);if(p.t>1)p.glow(0,top+14,34,G,.22);
+ // the desk: one signs up, one gets a wrist band
+ who(p,VOL.angel,-49,38,t,1);who(p,VOL.bands,-31,38,t,-1);mask(p,S,-61,36.6,40,11.4,'#8a5a34');mask(p,S,-61,48,40,2.4,'#a5703f');if(!S.d3)heart(p,-41,42.6,4.2,'#d6402b');
+ // shifts fill up, a full one turns green
+ const h=Math.min(24,top-55),n=Math.max(2,Math.floor((h-3)/5.4));for(let i=0;i<n;i++){const f=Math.floor((t*.5+i*3.7)%7),y=49+h-6.4-i*5.4,C=f>3?'#5fe39a':'#ffb02e';if(p.t>1)p.text(['BAR','EINLASS','KABEL','PUTZEN'][i%4],8.4,y,3.2,'#ffe9a8','l');else p.rect(9,y,14+rnd(i)*8,p.t?1.8:2.4,'#ffe9a8');for(let k=0;k<4;k++)p.rect(39+k*5,y,3.6,3.2,k<f?C:'#3a3550')}
+ // one is off duty
+ who(p,VOL.angel,46,37,t*.3,1,{sit:1});{const z=(t*.4)%1;p.text('Z',54+z*3,56+z*4,3.4,'#ffffff')}
+ // and one on the way to the next job
+ {const a=t*.35,w=4*Math.sin(t*1.3),up=H>top+56;person(p,ALL[VOL.angel],VOL.angel,up?84*Math.sin(a):85,up?top+20+w:46+w,t*.9,up&&Math.cos(a)>0?1:-1,false,{noshadow:1})}}}; // above the roof if there is room
+
+// ---- phone operation centre: a cordless phone as tall as a house. It rings with the digits typed on any keyboard
+const DIAL=['1337','2342','112','4040','0815','3825'];
+BLD.poc={n:'Phone operation centre',w:150,st(p,S,H){const T=Math.min(H-17,112),B='#39425f',D='#2a3150',Lg='#5d6a90';
+ for(const s of[-1,1]){const x0=s<0?-72:26,x1=x0+46;p.rect(x0,12,46,22,'#b5614a');bricks(p,x0,12,46,20,'#a65441','#c26e54',50+s);p.rect(x1-4,12,4,22,'#8c4438');win(p,x0+8,18,9,9);win(p,x0+27,18,9,9);p.rect(x0+2,34,42,36,'#4a2c34');p.vgrad(x0+3.4,35,39,34,['#e8a65a','#ffdf9a']);p.rect(x0-1,33,48,2.2,'#f2e3c8');p.rect(x0-2,69,50,3,'#f2e3c8');snowcap(p,x0-2,x1+2,71.6,2.4)}
+ counter(p,-70,-29,46,'#8a5a34');for(let r=0;r<3;r++)for(let i=0;i<4;i++){const x=46+i*5.6,y=39+r*9.6;p.rect(x-.8,y-1.4,4.6,1.4,'#8a5a34');p.rr(x,y,3,6.4,.6,'#14131f');p.rect(x+.6,y+3.4,1.8,1.8,'#7be0c0')} // phones to borrow
+ p.rr(12,T-6,7,H>108?20:15,3,'#14131f');p.rr(-24,12,48,T-12,9,B);p.rect(-24,12,48,12,B);p.rr(15,12,9,T-14,5,D);p.rect(-24,18,2,T-34,Lg);p.rr(-9,T-7,18,2.6,1.2,'#14131f');p.rr(-19,T-29,38,19,2,'#14131f');p.rr(-17.4,T-27.6,34.8,16.2,1.4,'#7be0c0');snowcap(p,-16,10,T-.6,2.2);p.rect(-7,12,14,14,'#14131f');p.rect(-5.4,12,10.8,12.6,'#ffd772')},
+ an(p,S,H,c){const t=c.t,T=Math.min(H-17,112),w=(c.word||'').replace(/\D/g,''),v=t%9,no=w?w.slice(-6):DIAL[Math.floor(t/9)%DIAL.length].slice(0,Math.floor(v/.7)),ring=w?1:v>4&&v<8,rows=4,g=(T-34-28)/rows;
+ for(let r=0;r<rows;r++)for(let i=0;i<3;i++){const k='#0*987654321'[r*3+i],d='123456789*0#'[(3-r)*3+i],on=v<3.5&&no[no.length-1]===d&&(w||v%.7<.4);p.rr(-17+i*11.6,28+r*g,10,g*.72,1,on?'#ffffff':'#ffd08a');if(p.t>1&&g>7)p.text(d.replace('*','+').replace('#','-'),-12+i*11.6,28+r*g+g*.14,g*.4,'#3a3550')}
+ p.text(no||'DECT',0,T-(p.t===0?24:23.4),7,'#1f3b3a');
+ // it rings: waves run from the aerial, and somebody answers
+ const ax=15.5,ay=T+(H>108?13:8);if(ring)for(let i=0;i<3;i++){const u=(t*.8+i/3)%1;for(const s of[0,Math.PI])hoop(p,ax,ay,5+u*17,5+u*17,p.t===0?1.8:1.3,u<.6?'#ffe9a8':'#c98a8a',s-.6,s+.6)}p.ell(ax,ay,2,2,ring&&Math.floor(t*4)%2?'#ff6a5a':'#5fe39a');
+ who(p,VOL.dect,-59,39,t,1);who(p,VOL.angel,-40,38,t,-1);hide(p,S,-50,46,'#8a5a34',40);p.rect(-52,48,3,6,'#14131f');p.rect(-51.4,51,1.8,1.6,'#7be0c0');who(p,VOL.dect,36,35,t,-1,{hop:ring?Math.abs(Math.sin(t*8)):0})}};
+
+// ---- video operation centre: every talk goes through this control room
+const BARS=['#f7f9ff','#f2b632','#4ec4ff','#5fae7a','#8a6fa8','#d6402b'];
+BLD.voc={n:'Video operation centre',w:172,st(p,S,H){const top=roofY(H,94),W='#39425f';ground(p,-82,82,'#4b5677',-50);p.rect(-82,34,164,top-34,W);p.rect(77,34,5,top-34,'#2a3150');p.rect(-82,34,2,top-34,'#6b779c');p.rect(-77,35,152,top-39,'#1b1a2e');p.vgrad(-77,35,152,14,['#3b2f5e','#1b1a2e']);
+ counter(p,-60,66,42,'#2b2640');for(let x=-54;x<60;x+=p.t===0?10:6)p.rect(x,44,3,1.4,['#d6402b','#5fe39a','#ffb02e'][Math.floor(rnd(x)*3)]);
+ p.rect(-85,top,170,3,'#6b779c');snowcap(p,-85,85,top+2.8,2.2);sign(p,-44,top+2,40,'VOC');
+ p.line(39,top+2,33,top+9,1.4,'#14131f');p.line(39,top+2,45,top+9,1.4,'#14131f');p.rect(37.8,top+2,2.4,8,'#14131f');p.rect(66,top+2,1.4,12,'#2b2640');p.ell(66.6,top+15,4,3.4,'#c9cfe0')},
+ an(p,S,H,c){const t=c.t,top=roofY(H,94),y0=52,h=Math.min(top-y0-5,37),sm=(h-2)/2;
+ // small screens: test picture, speaker, sound, slides
+ const scr=(x,y,w,h,k,live)=>{p.rect(x-1,y-1,w+2,h+2,live?'#d6402b':'#4b5677');p.rect(x,y,w,h,'#14131f');if(k===0)BARS.forEach((c,i)=>p.rect(x+i*w/6,y,w/6+.1,h,c));
+  if(k===1){p.vgrad(x,y,w,h,['#3f7fb5','#2a2f52']);const X=x+w/2+Math.sin(t*.9)*w*.16,q=h/24;p.rect(x,y,w,h*.16,'#8a5a34');p.rr(X-4*q,y+h*.14,8*q,10*q,2*q,'#d6402b');p.ell(X,y+h*.14+13*q,3.4*q,3.6*q,'#f1b48a');p.rect(X-3.4*q,y+h*.14+14.6*q,6.8*q,2.6*q,'#5a2e1e');p.rect(X+5*q,y,6*q,10*q,'#a5703f')}
+  if(k===2)for(let i=0;i<6;i++)p.rect(x+1+i*(w-1)/6,y+1,(w-1)/6-.8,Math.max(1,(h-2)*Math.abs(Math.sin(t*(1.3+i%3*.6)+i*1.7))),i%2?'#5fe39a':'#ffb02e');
+  if(k===3){p.rect(x,y,w,h,'#f4f7ff');const s=Math.floor(t/4);for(let i=0;i<3;i++)p.rect(x+w*.12,y+h*(.68-i*.24),w*(.3+.45*rnd(s*3+i)),h*.12,i?'#8d96a8':'#d6402b')}};
+ const cut=Math.floor(t/5);for(let i=0;i<8;i++){const x=(i%4<2?-72:41)+(i%2)*17;scr(x,y0+(i>3?sm+3:0),14.4,sm-1,(i+(i>5?cut:0))%4,i===cut%8)}scr(-34,y0,68,h,c.party?1:cut%4===3?3:1,true);
+ {const u=(t/40)%1;p.rect(-32,y0+1.4,64,1.8,'#3a3550');p.rect(-32,y0+1.4,64*u,1.8,'#d6402b');if(Math.floor(t*1.5)%2)p.ell(29,y0+h-3.4,1.8,1.8,'#ff6a5a')}
+ for(const[k,x,d]of[[13,-20,1],[VOL.camera,14,-1],[8,52,-1]])who(p,k,x,34,t,d);mask(p,S,-60,34.2,126,8.4,'#2b2640');mask(p,S,-60,41.4,126,2.6,'#a5703f');
+ // the camera on the roof looks around
+ const a=Math.sin(t*.5),d=a<0?-1:1,w=11*Math.max(.45,Math.abs(a));p.rr(39-w,top+9,2*w,9.4,1.4,'#14131f');p.rect(39+d*w-(d<0?4:0),top+10.6,4,6,'#3a3550');p.rect(39+d*(w+3.4)-.8,top+11.4,1.6,4.4,'#a9cfe6');if(Math.floor(t*1.5)%2)p.ell(39-d*w*.6,top+16,1.4,1.4,'#ff6a5a')}};
+
+// ---- network operation centre: patch panel below, traffic above, wireless for everybody from the roof
+const PORT=i=>[-68+i%8*13.4,i<8?31:18.6],PATCH=[[0,11,'#f07a2c'],[2,9,'#4ec4ff'],[5,14,'#f2b632'],[7,12,'#5fae7a'],[3,6,'#d6402b'],[8,13,'#f7f9ff']];
+const patch=([a,b],u)=>{const[x,y]=PORT(a),[X,Y]=PORT(b),s=1-u;return[x*s+X*u,y*s+Y*u-Math.sin(u*Math.PI)*(5+Math.abs(X-x)*.07)]};
+BLD.noc={n:'Network operation centre',w:176,st(p,S,H){const top=roofY(H,92),A='#c9692f',U='#3b6f8f';
+ // lower container is a switch, its ports are windows
+ p.rect(-80,12,132,30,A);p.rect(46,12,6,30,dk(A));if(p.t>0)for(let x=-78;x<46;x+=4)p.rect(x,12,.8,30,dk(A,.18));p.rect(-76,15,116,23,'#2b2640');for(let i=0;i<16;i++){const[x,y]=PORT(i);p.rect(x-4,y-3.4,8.4,6.4,'#8d96a8');p.rect(x-3,y-2.6,6.4,4.4,rnd(i+3)>.45?'#ffd772':'#14131f')}
+ p.rect(54,12,28,30,'#5d6685');p.rect(77,12,5,30,'#39425f');p.rect(58,12,14,21,'#14131f');p.rect(59.4,12,11,19,'#d6402b');p.rect(68,20,1.4,3,'#f2b632');
+ p.rect(-82,41,134,1.6,'#f4f7ff');p.rect(-66,43,150,top-43,U);p.rect(78,43,6,top-43,dk(U));if(p.t>0)for(let x=-64;x<78;x+=4)p.rect(x,43,.8,top-43,dk(U,.18));p.rect(-61,45,136,top-49,'#1f2440');p.rect(-61,45,136,1.8,'#8d96a8');
+ for(const x of[52,64]){p.rect(x,46.6,10.4,top-52,'#14131f');for(let y=49;y<top-8;y+=3.4)p.rect(x+1,y,8.4,2,'#3a3550')}
+ p.rect(-68,top,154,2.6,lt(U,.4));snowcap(p,-68,86,top+2.4,2.2);sign(p,14,top+2,38,'NOC');
+ p.rect(-45.8,top+2,1.8,7,'#2b2640');p.poly([[-56,top+13],[-49,top+4],[-37,top+7]],'#c9cfe0');p.line(-46,top+8,-50,top+13,.8,'#2b2640');p.rect(60,top+2,1.6,9,'#2b2640');p.rr(54,top+9,14,5,2,'#f4f7ff')},
+ an(p,S,H,c){const t=c.t,top=roofY(H,92);
+ // packets on the cables
+ PATCH.forEach((q,i)=>{let a=patch(q,0);for(let k=1;k<=6;k++){const b=patch(q,k/6);p.line(...a,...b,1.3,q[2]);a=b}const[x,y]=patch(q,(t*(.3+rnd(i)*.3)+i*.3)%1);p.ell(x,y,1.6,1.6,'#ffffff')});
+ for(let i=0;i<16;i++)if(rnd(Math.floor(t*3+i*.7)+i*9)>.4){const[x,y]=PORT(i);p.rect(x-3.4,y+3.2,1.6,1,'#5fe39a')}
+ // traffic of the last minutes; it rises when a talk starts and everybody streams it
+ const w=p.t===0?6:3.4,n=Math.floor(62/w),h=top-70,s=Math.floor(t*2);p.rect(-21,64,66,h+1,'#14131f');for(let i=0;i<n;i++){const k=s-n+i,v=clamp(.45+.25*Math.sin(k*.21)+.3*rnd(k)+(c.party?.25:0));p.rect(-19+i*w,65,w*.74,Math.max(1,v*(h-1)),v>.85?'#ff6a5a':v>.6?'#ffb02e':'#5fe39a')}
+ for(const[k,x,d]of[[VOL.dect,-50,1],[11,-31,1],[4,38,-1]])who(p,k,x,46.6,t,d);p.rect(-24,46.6,48,9,'#3a3550');p.rect(-26,55,52,1.8,'#a5703f');for(const x of[-18,-4,10]){p.rect(x,56.8,9,6.2,'#14131f');p.rect(x+1,57.8,7,4.2,'#4ec4ff')}
+ for(const x of[52,64])for(let y=49,r=0;y<top-8;y+=3.4,r++)for(let j=0;j<3;j+=p.t?1:2)if(rnd(Math.floor(t*(2+j)+r*7)+x+j*13)>.45)p.rect(x+2+j*2.4,y+.5,1.1,1,j===1?'#ffb02e':'#5fe39a');
+ for(let i=0;i<2;i++){const u=(t*.45+i/2)%1;hoop(p,61,top+12,6+u*14,3+u*7,p.t===0?1.8:1,u<.6?'#ffe9a8':'#c98a8a',.5,2.64)}}};
+
+// ---- interpreters: whatever is said on a stage leaves their booths in more languages
+const PHRASE=[['HALLO','HELLO','SALUT'],['ENTE','DUCK','CANARD'],['DANKE','THANKS','MERCI'],['STROM','POWER','JUS'],['KUCHEN','CAKE','GATEAU'],['SCHNEE','SNOW','NEIGE']],BOOTHC=['#d6402b','#3f86b5','#5fae7a'],
+ VOICE={skin:'#8a5638',hair:'#1c1420',top:'#d6402b',leg:'#2a2f52',hat:'phones',hc:'#5fae7a',acc:'none',ac:'#ffffff'};
+BLD.lingo={n:'Interpreters',w:166,st(p,S,H){const top=roofY(H,90)-2;
+ for(const x of[-74,-26,22,70])p.rect(x-1.6,12,4,24,'#5a3a26');for(const[a,b]of[[-72,-28],[-24,20],[24,68]]){p.line(a,14,b,32,1.2,'#8a5a34');if(p.t>0)p.line(a,32,b,14,1.2,'#8a5a34')}p.rr(-47,16,94,12,1.4,'#14131f');p.text('DOLMETSCHER',0,p.t===0?17.6:19.4,5.4,'#ffd772');
+ p.rect(-79,34,158,4,'#a5703f');p.rect(-79,34,158,1.4,'#5a3a26');
+ for(let i=0;i<3;i++){const x=-76+i*51,c=BOOTHC[i];p.rect(x,38,49,top-38,c);p.rect(x+44,38,5,top-38,dk(c,.35));p.rect(x+3,44,40,top-48,'#2a2438');p.vgrad(x+4.4,45,37,top-50,['#c98a3a','#ffdf9a']);p.rect(x-1,top-1,51,2.4,lt(c,.5));
+  // bubble as a roof
+  p.poly([[x+18,top+6],[x+30,top+6],[x+22+i*2,top-2]],'#f4f7ff');p.rr(x+.6,top+4,48,H-top-9>18?18:H-top-9,4,'#aebae0');p.rr(x+.6,top+5,46.6,H-top-9>18?17:H-top-10,4,'#f4f7ff')}},
+ an(p,S,H,c){const t=c.t,top=roofY(H,90)-2,s=t/4.5,h=H-top-9>18?17:H-top-10;
+ for(let i=0;i<3;i++){const x=-76+i*51,k=Math.floor(s-i*.16),on=(s-i*.16)%1<.62,d=i===2?-1:1,X=x+(d>0?17:31);person(p,[ALL[13],ALL[1],VOICE][i],['voice',1,'voice2'][i],X,36,t*.4+i*.3,d,true,{noshadow:1,hop:on?Math.abs(Math.sin(t*7+i))*.7:0});
+  // desk, microphone, lamp that says who is on air
+  mask(p,S,x+3,35,40,9,BOOTHC[i]);p.rect(x+3,43.4,40,3,'#5a3a26');p.line(X+d*14,46,X+d*8,53,1,'#14131f');p.ell(X+d*7.4,53.4,1.7,1.7,'#14131f');p.ell(x+39,top-7,1.9,1.9,on?'#ff6a5a':'#5a3a40');
+  if(on){p.text(PHRASE[((k%6)+6)%6][i],x+23.6,top+5+h/2-(p.t===0?4.6:2.7),5.4,'#2a2f52');for(let j=0;j<3;j++)hoop(p,X+d*8,57,2+j*2.4,2+j*2.4,p.t===0?1.8:.8,'#8a3b1e',d>0?-.5:2.64,d>0?.5:3.64)}
+  else for(let j=0;j<3;j++)p.ell(x+17+j*6.4,top+5+h/2,1.3,1.3,'#aebae0')}}};
+
+// ---- free software: stalls of the two foundations, between them a penguin full of air
+BLD.libre={n:'Free software stalls',w:196,st(p,S,H){const pk=Math.min(H-13,124);
+ [[-62,'FSFE','#3f7fae','#2f5f86'],[62,'FSF','#a5482f','#7a2f3a']].forEach(([x,n,c,d],s)=>{p.rect(x-33,12,66,24,c);p.rect(x+28,12,5,24,d);for(let i=0;i<4;i++){const X=x-28+i*14;p.rr(X,16,10,13,.8,['#f4f7ff','#f2b632','#5fae7a','#f2e3c8'][(i+s)%4]);p.rect(X+2,24,6,2,'#2a2f52');p.rect(X+2,19.6,4.4,1.6,'#d6402b')}
+  p.rect(x-32,34,64,33,'#4a2c34');p.vgrad(x-30.6,45,61,22,['#e8a65a','#ffdf9a']);for(const a of[-33,30])p.rect(x+a,34,3,34,'#f2e3c8');counter(p,x-34,x+34,46,d);
+  // shirts on a line, tent roof in stripes
+  for(let i=0;i<2;i++){const X=x+(s?-22:12)+i*11,C=['#5fae7a','#14131f','#d6402b','#3f86b5'][i+s*2];p.poly([[X-4.6,64],[X+4.6,64],[X+4.6,60],[X+2.6,61],[X+2.6,54],[X-2.6,54],[X-2.6,61],[X-4.6,60]],C);p.ell(X,58.4,1.1,1.1,'#ffffff')}
+  for(let i=0;i<8;i++){const a=-36+i*9;p.poly([[x+a,66],[x+a+9,66],[x+(a+9)*.16,H>112?94:88],[x+a*.16,H>112?94:88]],i%2?'#f7f9ff':c);p.ell(x+a+4.5,66,4.5,2.6,i%2?'#f7f9ff':c)}p.rr(x-20,68.6,40,12,1.4,'#14131f');p.text(n,x,p.t===0?70.2:72,5.8,'#ffd772')});
+ p.rr(-20,12,40,10,2,'#8a5a34');p.rect(-20,12,40,2,'#5a3a26');p.rect(-20,20.6,40,2,'#f4f7ff');const q=p.sub(-2,22,(pk-22)/28.4);penguin(q,0,true,p.t)},
+ an(p,S,H,c){const t=c.t;[[14,-70,1,'#2f5f86'],[17,-46,-1,'#2f5f86'],[13,56,-1,'#7a2f3a'],[11,80,-1,'#7a2f3a']].forEach(([k,x,d,C])=>{who(p,k,x,38,t,d);hide(p,S,x,46,C,20)});
+ // on the tables: stickers, books, discs, and a gnu to cuddle
+ for(let i=0;i<4;i++)p.rect(-90+i*4.4,48,3.4,1.6+i%2,['#d6402b','#f2b632','#5fae7a','#3f86b5'][i]);p.rect(-60,48,8,2,'#d6402b');p.rect(-59,50,8,2,'#f4f7ff');
+ {const b=Math.abs(Math.sin(t*1.2))*.8,x=68;p.ell(x,50.4,3.6,2.8,'#8a5a34');p.ell(x,54+b,2.6,3,'#a5703f');p.ell(x,52.4+b,1.6,1.5,'#e8d3ab');for(const s of[-1,1])p.line(x+s*1.8,56+b,x+s*4.4,57.6+b,1.1,'#f2e3c8')}
+ // hearts for free software
+ for(let i=0;i<3;i++){const a=(t/6+i/3)%1,x=(i%2?52:-56)+Math.sin(a*6+i*2)*4;if(a<.92)heart(p,x,60+a*(H-68),a<.8?2.6:2.6*(.92-a)*8,'#ff6a5a')}
+ if(p.t>0){const q=p.sub(-2,22,(Math.min(H-13,124)-22)/28.4);if(t%4<.18)q.rect(3.2,20.6,2.6,3.8,'#231f3a')}}}; // it blinks
+
+// ---- the entrance: security looks into the bags, angels put on the wrist bands
+BLD.entrance={n:'Entrance',w:186,st(p,S,H){const T=Math.min(H-15,104),C='#4b5677',D='#39425f';
+ p.rect(-62,12,124,22,'#5d6685');p.rect(-62,32,124,2.4,'#c9cfe0');for(let i=0;i<4;i++)p.rect(-44+i*3,12+i*5.4,88-i*6,5.4,i%2?'#8d96a8':'#a9b1c4');
+ p.rect(-62,34,124,T-46,'#2a2438');p.vgrad(-62,34,124,T-54,['#c97a4a','#ffc861','#ffe9a8']);for(const x of[-40,-14,12,38])p.rect(x,34,1,T-50,'#a5603a');
+ for(const x of[-78,78]){p.rect(x-14,12,28,T-12,C);p.rect(x+9,12,5,T-12,D);p.rect(x-14,12,2,T-12,'#6b779c');for(let y=20,i=0;y<T-14;y+=15,i++)win(p,x-6,y,11,8);p.rect(x-16,T,32,3.4,'#6b779c');snowcap(p,x-16,x+16,T+3,2.4)}
+ p.rect(-64,T-14,128,13,'#d6402b');p.rect(-64,T-14,128,1.6,'#a12c22');p.text('EINLASS',0,T-(p.t===0?12:10.6),6.4,'#ffffff');snowcap(p,-64,64,T-1.4,2.2);
+ counter(p,20,48,45,'#8a5a34');for(let i=0;i<4;i++)p.rect(23+i*6,47,3.4,2.6,BANDC[i])},
+ an(p,S,H,c){const t=c.t,T=Math.min(H-15,104);
+ // lamps on the towers
+ for(const x of[-78,78]){p.rect(x-2.4,T+3,5,2,'#2b2640');p.ell(x,T+6.4,2.4,2.4,Math.floor(t*1.3+(x>0?.5:0))%2?'#ffd772':'#c98a3a')}
+ // everybody walks through the arch; it lights up, then there is a band for the wrist
+ const Q=9,arch=on=>{for(const x of[-16,2]){p.rect(x-1.4,34.4,3,30,'#c9cfe0');p.rect(x+.6,34.4,1,30,'#8d96a8')}p.rect(-17.4,63,20.4,4,'#c9cfe0');p.ell(-7,65,1.6,1.6,on?'#5fe39a':'#ff6a5a')};
+ who(p,VOL.bands,34,34.4,t,-1);hide(p,S,34,45,'#8a5a34',26);if(!S.d3)for(let i=0;i<4;i++)p.rect(23+i*6,47,3.4,2.6,BANDC[i]);
+ let on=false;for(let i=0;i<2;i++){const s=t/Q+i*.5,m=Math.floor(s),u=(s-m)*Q,k=[0,1,2,4,7,8,9,14,17,18][Math.floor(rnd(m*3+i*17)*10)],x=u<3?-58+u*11:u<4.2?-25:u<6.4?-25+(u-4.2)*17:u<7.6?12.4:12.4+(u-7.6)*34,go=!(u>=3&&u<4.2||u>=6.4&&u<7.6);if(Math.abs(x+7)<8)on=true;
+  person(p,ALL[k],k,x,34.4,go?((x/17.5)%1+1)%1:t*.45%1,1,!go,{noshadow:1});if(u>6.8)p.ell(x+2.4,44,1.9,1.4,BANDC[((m%4)+4)%4])}
+ arch(on);who(p,VOL.guard,-42,34.4,t,1);if(p.t>1&&on)p.glow(-7,65,9,'#5fe39a',.5)}};
+
+const ORDER=['messe','station','heaven','coffee','blink','kids','pizza','poc','lounge','bof','hack','waffle','rocket','voc','round','noc','libre','court','lingo','entrance','square','hut'];
 // ---------- one screen of the town
 function makeView(o){const S={w:o.w,h:o.h,H:o.h-BOT,px:o.px,s:o.px[0]/o.w,tier:o.tier,x0:o.x0,first:o.first,last:o.last,blds:o.blds||[]},[W,H]=S.px,v={S};
  const mk=(w=W,h=H)=>{const c=mkCanvas(w,h);return[c,ctx2(c,S.tier)]},pen=(g,ox=0,oy=0)=>{const p=new Pen(g,S.tier).at(ox,Math.round(H-BOT*S.s)+oy,S.s);p.time=0;return p};
@@ -567,7 +802,7 @@ function drawView(v,g,c){const S=v.S,[W,H]=S.px,t=c.t,p=new Pen(g,S.tier).at(0,M
  const ws=(c.walkers||[]).filter(w=>w.x-S.x0>-45&&w.x-S.x0<S.w+45).sort((a,b)=>b.foot-a.foot);
  for(const w of ws){const x=w.x-S.x0;person(p,ALL[w.c],w.c,x,w.foot,w.ph,w.d,w.still,{hop:w.hop});
   if(w.eat)slice(p,x+w.d*4.6,w.foot+(w.hop||0)+(ALL[w.c].kid?.78:1)*(11+5*clamp(.5+2*Math.sin(t*1.6+w.c))),w.d);
-  if(w.ask){const y=w.foot+32,k=p.t===0?1.4:1;p.rr(x-8.5*k,y,17*k,15*k,2,'#231f3a');p.rr(x-7.6*k,y+.9,15.2*k,13.2*k,1.6,'#ffffff');p.poly([[x-2,y+1],[x+3,y+1],[x,y-4]],'#ffffff');p.text('?',x,y+3,8.4,'#d6402b')}}
+  if(w.ask){bubble(p,x,w.foot+32,'?')}}
  for(const m of v.mt)g.drawImage(m.c2,m.x,0);
  for(const b of v.b)if(b.d.fa)b.d.fa(p.at(Math.round(p.X(b.x)),p.oy,S.s),S,S.H,c);
  g.drawImage(v.fg,0,v.fy);
@@ -575,6 +810,6 @@ function drawView(v,g,c){const S=v.S,[W,H]=S.px,t=c.t,p=new Pen(g,S.tier).at(0,M
  const n=Math.round(S.w*S.h/(p.t===0?1100:420)*(c.storm?4:1)),wind=c.storm?70:0;for(let i=0;i<n;i++){const k=9+rnd(i+9)*14,yy=S.h+12,y=((rnd(i*7+S.x0)*yy-k*(c.storm?3:1)*t)%yy+yy)%yy-BOT-4,x=((rnd(i*13+S.x0*3)*S.w+4*Math.sin(t*(.4+i%3*.2)+i)-wind*t*(.7+rnd(i)*.6))%S.w+S.w)%S.w;
   if(p.aa){g.globalAlpha=.35+.5*rnd(i);const r=.3+.5*rnd(i*3);g.fillStyle='#ffffff';g.beginPath();g.arc(p.X(x),p.Y(y),r*p.s,0,7);g.fill()}else p.rect(x,y,.1,.1,'#ffffff')}g.globalAlpha=1}
 const ALL=CIT.concat(RES);
-const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,pieR,tile,VOL,BANDC,SPR,hillsS:hills,skyS,moon,TUN};
+const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,pieR,tile,karts,PIT,VOL,BANDC,TOPICS,SPR,hillsS:hills,skyS,moon,TUN};
 if(typeof module!=='undefined'&&module.exports)module.exports=A;else root.ART=A;
 })(typeof globalThis!=='undefined'?globalThis:this);
