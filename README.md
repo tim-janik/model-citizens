@@ -30,7 +30,21 @@ To start without the form:
 | 3 | Smooth 2D | X200, X220 |
 | 4 | 3D | X220 and newer; switches to style 3 by itself if there is no 3D |
 
-More: `&bld=messe` (station, blink, pizza, lounge, hack, rocket, court, square, hut) picks the building, `&fps=15` slows it down.
+More: `&bld=messe` picks the building, `&fps=15` slows it down. The buildings:
+
+| `bld` | what |
+|---|---|
+| `messe` `station` `blink` `court` | exhibition hall, station, window-light tower, courthouse |
+| `heaven` | where the angels, the volunteers of the congress, sign up for shifts |
+| `entrance` | security and wrist bands |
+| `poc` `voc` `noc` | operation centres for phones (DECT), video, and network |
+| `lingo` | interpreters in their booths |
+| `round` `bof` | round table with the audience, and small "birds of a feather" sessions |
+| `libre` | stalls of FSFE and FSF |
+| `coffee` `waffle` `pizza` | coffee lab, waffle bakery, pizza corner |
+| `kids` `lounge` `hack` | kids space with ball pit, Congress Lounge, hackspace |
+| `rocket` `square` `hut` | rocket house, town square, hut and lake |
+
 F2 shows frames per second. F9 opens the settings, and F9 there moves back in.
 
 ## Join without a browser (32-bit machines, 1 GB or much less)
@@ -53,7 +67,11 @@ For offline builds, install GCC multilib or Zig first, or let `uv` cache Zig whi
 ## Keys, on any machine
 
 D rubber ducks, T a talk starts, P everybody runs to have a pizza, L the rocket house takes off,
-J everybody jumps, S snowstorm. People who pass the Congress Lounge stop there to dance.
+J everybody jumps, S snowstorm, K coffee break, W waffles for everybody, A everybody is an angel,
+B a small session around a sign, H somebody slips and the medic comes to help.
+B and H also happen by themselves. People who pass the Congress Lounge stop there to dance, and the
+coffee lab and the bakery give them something for the way. The baker walks around with free waffles.
+Digits also dial on the big phone.
 Letters and digits also light up in the windows of the tower. A click drops one duck.
 
 ## What happens when a machine goes away

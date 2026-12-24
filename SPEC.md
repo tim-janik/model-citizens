@@ -125,9 +125,11 @@ Reuse these before adding a hue. Derive shades with `dk(c)`, which mixes toward 
 | `duck(q,tier)` | about 20 units long; use through `p.sub` |
 | `person(p,cit,id,x,foot,phase,dir,still,{in:1})` | cached figure; `in:1` for indoors |
 
-Helpers inside `art.js`: `rnd(n)` 0…1, `clamp`, `mix(a,b,t)`, `dk`, `lt`, `RES` (residents), `CIT` (named citizens).
+For places with people in them: `who(p,n,x,y,t,dir)` draws citizen number `n` of `ALL` standing there, `counter` and `hide` put somebody behind a counter, `mask` paints over legs (in 3D it cuts them out of the picture in front), `sign`, `ground`, `steam`, `bubble`, `hoop` (an ellipse as a line), `heart`, `waffle`.
 
-State `c` handed to `an` and `fa`: `t` seconds, `X(t)` train nose in world mm or `null`, `hour`, `min`, `clock`, `rows` (departures), `launch` (seconds since the countdown began, or `null`), `word` (typed text), `party` (talk is on), `pizza` (people eat at the pizza corner), `storm`, `ducks`, `walkers`.
+Helpers inside `art.js`: `rnd(n)` 0…1, `clamp`, `mix(a,b,t)`, `dk`, `lt`, `RES` (residents), `CIT` (named citizens), `VOL` (volunteers: name → number in `ALL`).
+
+State `c` handed to `an` and `fa`: `t` seconds, `X(t)` train nose in world mm or `null`, `hour`, `min`, `clock`, `rows` (departures), `launch` (seconds since the countdown began, or `null`), `word` (typed text), `party` (talk is on), `pizza`, `waffle` (people eat there), `angels` (everybody has a halo), `bof` (`{x,s,end}`: a small session at world x with topic s), `storm`, `ducks`, `walkers`.
 
 `SPR` caches sprites. A key must contain everything that changes the picture, always including `p.t` and `p.s.toFixed(3)`.
 
@@ -144,7 +146,7 @@ Register it in `BLD` and add its key to `ORDER` (earlier is handed out sooner). 
 | `an(p,S,H,c)` | moving part, every frame |
 | `fg(p,S,H)`, `fa(p,S,H,c)` | optional foreground, static and moving, y −26…34. 2D only |
 | `hall:1` | the crowd runs here when a talk starts |
-| `food:1` | the crowd runs here for pizza |
+| `food:1`, `waffle:1`, `coffee:1` | the crowd runs here for pizza, waffles, coffee. Who passes one of the last two may get some, too |
 | `dance:1` | most people who end a walk within 80 mm of the middle stay and dance |
 | `stop:1` | the train stops with its nose 128 mm right of the centre |
 
@@ -175,9 +177,9 @@ What makes it fit: known materials, dark right side, snow on the roof, one lit b
 
 ### Citizen
 
-Append to **`RES`** (`{skin,hair,top,leg,hat,hc,acc,ac,kid?}`). Walkers are indexed through `ALL = CIT + RES`, so inserting anywhere else renumbers everybody. Then add the new index to `order` and a speed (38–58 mm/s) to `SPEED`, both in `server.js`. The population is `4 + town length/130`, so late entries in `order` appear only in long rows.
+Append to **`RES`** (`{skin,hair,top,leg,hat,hc,acc,ac,kid?,mark?,bird?}`; `mark` is `cross` or `vest`, `bird` is the penguin). Walkers are indexed through `ALL = CIT + RES`, so inserting anywhere else renumbers everybody. Then add the new index to `order` and a speed (38–58 mm/s, pedal cars up to 64) to `SPEED`, both in `server.js`. Name volunteers in `VOL`. The population is `5 + town length/100`, so late entries in `order` appear only in long rows.
 
-Hats: `beanie phones bun cone hood cat top antenna`. Carried: `none pack laptop balloon cable sled cane flag`. A new one needs three drawings: `fig8` (whole dots), `figN` (figure units, 29 = adult, facing right) and `man` in `art3d.js`. A figure's sprite has room for about 60 units up, 50 behind and 39 ahead; beyond that it is clipped. Keep skin tones, ages and roles mixed, and make each person tellable by hat and top colour alone.
+Hats: `beanie phones bun cone hood cat top antenna halo cap chef none`. Carried: `none pack laptop balloon cable sled cane flag wings medkit stop bands dect waffles car camera cup`. A new one needs three drawings: `fig8` (whole dots), `figN` (figure units, 29 = adult, facing right) and `man` in `art3d.js`. A figure's sprite has room for about 60 units up, 50 behind and 39 ahead; beyond that it is clipped. Keep skin tones, ages and roles mixed, and make each person tellable by hat and top colour alone.
 
 ### Train car
 
@@ -190,7 +192,7 @@ Add a case to `car()`, an offset to `COFF` (cars are 66 mm apart), raise `TRAINL
 3. Draw it in `drawView` or a building's `an`, **and** in `draw` in `art3d.js`.
 4. Add the key to the lists in `index.html` and `README.md`.
 
-Taken: D, T, P, L, J, S, F2 and F9. Every letter or digit also appears in the tower windows. The tiny client forwards only letters, digits, `!` and `?`.
+Taken: D, T, P, K, W, A, B, H, L, J, S, F2 and F9. Every letter or digit also appears in the tower windows. The tiny client forwards only letters, digits, `!` and `?`.
 
 ## 8. 3D
 
@@ -200,7 +202,7 @@ Buildings come for free: `solid()` paints `st` at 4 dots/mm and extrudes each co
 
 - Holes in `st` become holes in the building. Avoid stray half-transparent dots around the silhouette.
 - Pixels with red >225, green >170 and blue more than 80 below red **glow**. Lit windows should fall in that range; pale walls should not.
-- `fg` and `fa` are not drawn. Model those props by hand in the `for(const b of B)` block, as for `station`, `hack`, `hut`, `pizza` and `lounge`.
+- `fg` and `fa` are not drawn. Model those props by hand in the `for(const b of B)` block, as for `station`, `hack`, `hut`, `pizza` and `lounge`. The pedal cars of `kids` are people from `man()`, placed by `ART.karts(t)`.
 - Use `S.d3` in `st` to leave out backdrop items such as trees or the sun.
 - Extruded roofs have no slope towards the viewer. For a real one, leave it out of `st` with `S.d3` and add `roof()` or `hip()` after `solid()`, as for `station`, `court` and `hut`. Model heights there are 13 less than in `st`.
 - Set a depth other than 34 in the `solid(b, …)` call if the building needs it. Its third argument is a height above which the front is only a thin gable.
@@ -209,11 +211,12 @@ Full models (`square`, `rocket`) `continue` before `solid()`. Build with `box`, 
 
 ## 9. Server and motion
 
-`W`, sent whole on each change: `epoch, tz, v, L` (town length), `ms[]` (`id,name,pos,look,w,h,x0,first,last,lost,blds:[{k,x}]`, with `x` relative to the screen), `train[]` (segments `{t,x,v,a}`), `ws[]` (walkers `{c,f,x,t,v,e,m,d}`: citizen, foot offset, position at `t`, speed until `e`, mode), `evs[]`.
+`W`, sent whole on each change: `epoch, tz, v, L` (town length), `ms[]` (`id,name,pos,look,w,h,x0,first,last,lost,blds:[{k,x}]`, with `x` relative to the screen), `train[]` (segments `{t,x,v,a}`), `ws[]` (walkers `{c,f,x,t,v,e,m,d}`: citizen, foot offset, position at `t`, speed until `e`, mode), `evs[]`, `bof` (a small session or `null`). A walker's `g` is `waffle` or `coffee` in the hand until `gt`.
 
 - Train: 96 mm/s, accelerates at 58 mm/s², stops 5.5 s. Walking cycle: 17.5 mm per loop, running 25; match feet to distance, not time.
-- Walker modes: `idle walk toq q stuck run party pizza dance hid`. T and P set `meet`: everybody runs to the first `hall` or `food` building within reach. The next one has to wait until it is over. A dropped machine is `lost` for 45 s (`--hold`): people queue at its edge and trapped ones stand still. Then the row closes.
-- `layout()` moves people and train into the new coordinates. Anything new that has a world position must pass through `shift()`.
+- Walker modes: `idle walk toq q stuck run party pizza waffle coffee dance tobof bof hurt aid hid`. T, P, W and K (`CALL`) set `meet`: everybody runs to the first building with that field within reach. The next one has to wait until it is over. A dropped machine is `lost` for 45 s (`--hold`): people queue at its edge and trapped ones stand still. Then the row closes.
+- `bof()` gathers up to 5 people within 420 mm around a sign, `slip()` makes one sit down until the medic has been there. Both run on a key and by themselves, never during a `meet`.
+- `layout()` moves people and train into the new coordinates. Anything new that has a world position must pass through `shift()`, or end there, as `bof` and `hurt` do.
 - Launch: countdown 0–3 s, climb to 9, away to 13, parachute to 21, normal at 23 (`flightY`).
 - Tiny stream: header `TT1\n`, then `u16` width, height, zoom; per picture a `u32` byte count and runs of `[u16 skip][u16 n][n × RGB565]`, little endian. Changing it means changing `tinytown.c` and rebuilding `tinytown-i386`.
 - There is no login. Treat names, keys and query values as hostile: clamp numbers, cap lengths, and use `textContent`, never `innerHTML`.
