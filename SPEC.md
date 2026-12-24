@@ -46,7 +46,7 @@ Free height above the feet line is `S.H = screen height − 26`. Design for `H�
 
 2D order, back to front: sky, hills, ground, pines, building `st`, mountain **|** blimp, building `an`, smoke, train, mountain front mask, lamps, walkers by `foot`, mountain spur, `fa`, `fg`, ducks, snowfall. Left of the bar is painted once per layout, the rest every frame. So **the train passes in front of buildings, and people in front of the train**: put a building's story above y≈45, or accept that it hides for a few seconds.
 
-Lots: each mountain end takes 70 mm. The remaining `room` gets `clamp(floor((room+30)/225),1,5)` buildings. A machine keeps its buildings when neighbours join.
+Lots: each mountain end takes 70 mm. The remaining `room` gets `clamp(floor((room+30)/225),1,5)` buildings. A machine keeps its buildings when neighbours join. After `turn` minutes (default 10, 0 never) `nextScene()` replaces them all.
 
 ## 4. Looks
 
@@ -217,6 +217,7 @@ Full models (`square`, `rocket`) `continue` before `solid()`. Build with `box`, 
 - Walker modes: `idle walk toq q stuck run party pizza waffle coffee dance tobof bof hurt aid hid`. T, P, W and K (`CALL`) set `meet`: everybody runs to the first building with that field within reach. The next one has to wait until it is over. A dropped machine is `lost` for 45 s (`--hold`): people queue at its edge and trapped ones stand still. Then the row closes.
 - `bof()` gathers up to 5 people within 420 mm around a sign, `slip()` makes one sit down until the medic has been there. Both run on a key and by themselves, never during a `meet`.
 - `layout()` moves people and train into the new coordinates. Anything new that has a world position must pass through `shift()`, or end there, as `bof` and `hurt` do.
+- `arrange()` hands out buildings: free ones that fit first, longest unseen first. `nextScene()` uses it without `layout()`, so nobody stops walking. It waits for a gap between trains with no `meet` and no launch, because these depend on where buildings are.
 - Launch: countdown 0–3 s, climb to 9, away to 13, parachute to 21, normal at 23 (`flightY`).
 - Tiny stream: header `TT1\n`, then `u16` width, height, zoom; per picture a `u32` byte count and runs of `[u16 skip][u16 n][n × RGB565]`, little endian. Changing it means changing `tinytown.c` and rebuilding `tinytown-i386`.
 - There is no login. Treat names, keys and query values as hostile: clamp numbers, cap lengths, and use `textContent`, never `innerHTML`.

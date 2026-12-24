@@ -30,7 +30,9 @@ To start without the form:
 | 3 | Smooth 2D | X200, X220 |
 | 4 | 3D | X220 and newer; switches to style 3 by itself if there is no 3D |
 
-More: `&bld=messe` picks the building, `&fps=15` slows it down. The buildings:
+More: `&bld=messe` picks the building to start with, `&fps=15` slows it down, `&turn=30` changes the scene
+every 30 minutes (0 to 240, default 10, 0 keeps it). The next scene is the one that hasn't been in town for
+the longest time. It appears in the next gap between two trains. The buildings:
 
 | `bld` | what |
 |---|---|
@@ -57,7 +59,8 @@ The server draws the picture, a tiny program puts the dots on the Linux console.
     ./tinytown-i386 SERVER -p -2 -s 1 -n T41p -i 14.1
 
 Run it on a text console (Ctrl+Alt+F2). Your user has to be in the group "video":
-`sudo usermod -aG video $USER`, then log in again. `-s` is the style (0, 1 or 2). Esc quits.
+`sudo usermod -aG video $USER`, then log in again. `-s` is the style (0, 1 or 2),
+`-r` the minutes until the scene changes (default 10, 0 never). Esc quits.
 `./tinytown-i386 --help` lists all options.
 To build `tiny/tinytown-i386` on the server, run `make`. If `cc` can't link a static
 32-bit program, Make uses Zig or, if Zig isn't installed, downloads it via `uv`.
