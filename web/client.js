@@ -6,7 +6,7 @@ const post=(p,o)=>fetch(p,{method:'POST',body:JSON.stringify(o),keepalive:true})
 const clampN=(v,a,b,d)=>{v=parseFloat(v);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
 let saved={};try{saved=JSON.parse(localStorage.getItem('citizens')||'{}')}catch{}
 const local=/^(localhost|127\.|\[::1\])/.test(location.hostname);
-const cfg={pos:Q.has('pos')?Math.round(clampN(Q.get('pos'),-99,99,0)):saved.pos??(local?0:1),look:Math.round(clampN(Q.get('look')??saved.look,0,4,3)),name:(Q.get('name')??saved.name??(local?'Server':'')).slice(0,18),inch:clampN(Q.get('inch')??saved.inch,5,90,12.5),bld:Q.get('bld')??saved.bld??'',fps:clampN(Q.get('fps'),2,60,0)};
+const cfg={pos:Q.has('pos')?Math.round(clampN(Q.get('pos'),-99,99,0)):saved.pos??(local?0:1),look:Math.round(clampN(Q.get('look')??saved.look,0,4,3)),name:(Q.get('name')??saved.name??(local?'Server':'')).slice(0,18),inch:clampN(Q.get('inch')??saved.inch,5,90,12.5),bld:Q.get('bld')??saved.bld??'',turn:clampN(Q.get('turn')??saved.turn,0,240,10),fps:clampN(Q.get('fps'),2,60,0)};
 let row={ms:[],blds:[]};
 
 // ---------- setup page
@@ -18,10 +18,10 @@ function thumb3(){const c=A.mkCanvas(208,232),g=c.getContext('2d');const s=4.6,x
 function drawSlots(){const box=$('slots'),by=new Map(row.ms.map(m=>[m.pos,m])),lo=Math.min(-3,...row.ms.map(m=>m.pos-1)),hi=Math.max(3,...row.ms.map(m=>m.pos+1));const foc=document.activeElement&&document.activeElement.name==='pos';box.textContent='';
  if(by.has(cfg.pos)&&!by.get(cfg.pos).lost){for(let d=1;d<99;d++){if(!by.has(cfg.pos+d)){cfg.pos+=d;break}if(!by.has(cfg.pos-d)){cfg.pos-=d;break}}}
  for(let i=lo;i<=hi;i++){const m=by.get(i),taken=m&&!m.lost,l=document.createElement('label'),r=document.createElement('input'),s=document.createElement('span'),b=document.createElement('b'),t=document.createElement('small');r.type='radio';r.name='pos';r.value=i;r.disabled=!!taken;r.checked=i===cfg.pos;r.onchange=()=>{cfg.pos=i;changed()};b.textContent=i>0?'+'+i:i<0?'−'+-i:'0';t.textContent=m?(m.lost?m.name+' (away)':m.name):i===0?'server':'free';if(taken)l.className='taken';s.append(b,t);l.append(r,s);box.append(l);if(foc&&r.checked)r.focus()}}
-const query=()=>{const q=new URLSearchParams({pos:cfg.pos,look:cfg.look,name:cfg.name||'Screen',inch:cfg.inch});if(cfg.bld)q.set('bld',cfg.bld);return q};
+const query=()=>{const q=new URLSearchParams({pos:cfg.pos,look:cfg.look,name:cfg.name||'Screen',inch:cfg.inch,turn:cfg.turn});if(cfg.bld)q.set('bld',cfg.bld);return q};
 let pv=null;
 function changed(){pv=null;$('url').textContent=location.origin+'/?'+query();try{localStorage.setItem('citizens',JSON.stringify(cfg))}catch{}}
-for(const k of['name','inch','bld'])$(k).addEventListener('input',()=>{cfg[k]=k==='inch'?clampN($(k).value,5,90,cfg.inch):$(k).value;changed()});
+for(const k of['name','inch','bld','turn'])$(k).addEventListener('input',()=>{cfg[k]=k==='inch'?clampN($(k).value,5,90,cfg.inch):k==='turn'?clampN($(k).value,0,240,cfg.turn):$(k).value;changed()});
 async function poll(){if($('setup').hidden)return;try{const r=await(await fetch('/row')).json();if($('setup').hidden)return;r.ms=r.ms.filter(m=>m.id!==me);const s=JSON.stringify(r.ms);if(!row.blds.length){for(const[k,n]of r.blds){const o=document.createElement('option');o.value=k;o.textContent=n;$('bld').append(o)}$('bld').value=cfg.bld}if(s!==JSON.stringify(row.ms)||!$('slots').children.length){row=r;drawSlots();changed()}$('err').hidden=true}catch{$('err').textContent="The server isn't answering. Is it still running?";$('err').hidden=false}}
 function preview(){if($('setup').hidden||document.hidden)return;const L=Math.min(3,cfg.look),c=$('pre'),w=430,h=126;const lows=row.ms.filter(m=>m.pos<cfg.pos).length,highs=row.ms.filter(m=>m.pos>cfg.pos).length;
  if(!pv){const s=[.57,1.22,2.08,4.4][L],px=[Math.round(w*s),Math.round(h*s)];c.width=px[0];c.height=px[1];c.className=L>2?'soft':'';const first=!lows,last=!!(lows&&!highs);pv={v:A.makeView({w,h,px,tier:L,x0:first?0:310,first,last,blds:[{k:cfg.bld||'messe',x:first?180:last?105:110},{k:cfg.bld==='blink'?'rocket':'blink',x:first?352:last?275:330}]}),x0:first?0:310}}
@@ -68,7 +68,7 @@ addEventListener('keydown',e=>{if(e.key!=='F9'||e.ctrlKey||e.metaKey||e.altKey||
 addEventListener('keydown',e=>{if($('stage').hidden||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='F2'){e.preventDefault();$('fps').hidden=!$('fps').hidden;return}if(e.key.length!==1||e.repeat)return;e.preventDefault();const n=performance.now();if(n-kT<70)return;kT=n;post('/key',{id:me,k:e.key}).catch(()=>{})});
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('stage').hidden)connect()},500)});
 addEventListener('pagehide',()=>{if(!$('stage').hidden)navigator.sendBeacon('/leave',JSON.stringify({id:me}))});
-$('name').value=cfg.name;$('inch').value=cfg.inch;drawLooks();changed();poll();setInterval(poll,2000);setInterval(ping,2000);setInterval(preview,100);
+$('name').value=cfg.name;$('inch').value=cfg.inch;$('turn').value=cfg.turn;drawLooks();changed();poll();setInterval(poll,2000);setInterval(ping,2000);setInterval(preview,100);
 if(Q.has('pos'))start(false);
 // a reload ends full screen, and browsers only allow it again after a key or click
 if(wantFull){const ks=['pointerdown','keydown'],off=()=>{wantFull=false;for(const k of ks)removeEventListener(k,again)};

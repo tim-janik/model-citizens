@@ -14,13 +14,17 @@ const M=new Map(); // id -> machine
 let W={epoch:EPOCH,tz:-new Date().getTimezoneOffset(),v:0,L:0,ms:[],train:[],ws:[],evs:[],bof:null};
 const row=()=>[...M.values()].sort((a,b)=>a.pos-b.pos||a.since-b.since);
 function freePos(want,id){const used=new Set([...M.values()].filter(m=>m.id!==id).map(m=>m.pos));if(!used.has(want))return want;const d=want<0?-1:1;for(let i=1;i<60;i++){if(!used.has(want+d*i))return want+d*i;if(!used.has(want-d*i))return want-d*i}return want}
-function layout(){const old=W.ms,list=row();let x=0;const used=new Set(list.map(m=>m.want).filter(k=>ART.BLD[k]));
+const shown={}; // building -> when it was last in town
+// where every screen stands and what it shows. The machine `turn` gets other buildings than it has now
+function arrange(turn){const list=row(),t=now();let x=0;for(const m of W.ms)for(const b of m.blds)shown[b.k]=t;
+ const order=[...ART.ORDER].sort((a,b)=>(shown[a]||0)-(shown[b]||0)),used=new Set(list.map(m=>m.want).filter(k=>ART.BLD[k]));
  const ms=list.map((m,i)=>{const o={id:m.id,name:m.name,pos:m.pos,look:m.look,w:m.w,h:m.h,x0:x,first:i===0,last:list.length>1&&i===list.length-1,lost:!!m.lost};x+=m.w+GAP;
   const l=o.first?70:0,r=o.last?70:0,room=m.w-l-r,n=Math.max(1,Math.min(5,Math.floor((room+30)/225)));
   // keep what the machine already shows, so a neighbour joining doesn't change it
-  let ks=(m.blds||[]).filter(k=>ART.BLD[k]);if(ART.BLD[m.want])ks=[m.want,...ks.filter(k=>k!==m.want)];ks=ks.slice(0,n);while(ks.length<n){const free=ART.ORDER.filter(k=>!used.has(k)&&!ks.includes(k)&&!list.some(q=>q!==m&&(q.blds||[]).includes(k))),k=free.find(k=>ART.BLD[k].w<=room/n+12)||free.sort((a,b)=>ART.BLD[a].w-ART.BLD[b].w)[0]||ART.ORDER[(i*3+ks.length)%ART.ORDER.length];ks.push(k);used.add(k)}m.blds=ks;
+  let ks=m===turn?[]:m.blds.filter(k=>ART.BLD[k]);const other=k=>!ks.includes(k)&&!(m===turn&&m.blds.includes(k));if(ART.BLD[m.want])ks=[m.want,...ks.filter(k=>k!==m.want)];ks=ks.slice(0,n);while(ks.length<n){const free=order.filter(k=>!used.has(k)&&other(k)&&!list.some(q=>q!==m&&q.blds.includes(k))),k=free.find(k=>ART.BLD[k].w<=room/n+12)||free.sort((a,b)=>ART.BLD[a].w-ART.BLD[b].w)[0]||pick(order.filter(other));ks.push(k);used.add(k)}m.blds=ks;m.want=''; // a wish is only for the start
   const slot=room/n;o.blds=ks.map((k,j)=>{let c=l+slot*(j+.5);const half=ART.BLD[k].w/2;if(n===1&&half*2>room)c=l&&!r?Math.min(l-12+half,m.w-half*.62):r&&!l?Math.max(m.w-r+12-half,half*.62):c;return{k,x:Math.round(c)}});return o});
- const L=Math.max(0,x-GAP);
+ return{ms,L:Math.max(0,x-GAP)}}
+function layout(){const old=W.ms,{ms,L}=arrange();
  const shift=X=>{ // carry a world position over into the new layout
   if(!old.length)return X;const a=old.find(o=>X<o.x0+o.w+GAP/2)||old[old.length-1],b=ms.find(o=>o.id===a.id);if(b)return b.x0+(X-a.x0);
   const i=old.indexOf(a);for(let d=1;d<old.length;d++)for(const j of[i-d,i+d]){const n=old[j]&&ms.find(o=>o.id===old[j].id);if(n)return j<i?n.x0+n.w-30-R()*60:n.x0+30+R()*60}return Math.min(L/2,X)};
@@ -28,6 +32,10 @@ function layout(){const old=W.ms,list=row();let x=0;const used=new Set(list.map(
  for(const w of W.ws){const cur=SIM.walkAt(w,t),nx=shift(cur);w.x=nx;w.t=t;w.v=0;w.e=t;if(w.m!=='hid')w.m='idle';w.until=t+.05+R()*.6}
  if(nose!==null){const v=SIM.trainV(W.train,t),d=shift(Math.min(nose,W.L))-Math.min(nose,W.L),past=W.train.filter(s=>s.t<=t).map(s=>({...s,x:s.x+d}));planTrain(past,t,nose+d,Math.max(v,0),ms,L)}
  if(meet)meet.x=shift(meet.x);W.bof=hurt=null;W.ms=ms;W.L=L;W.v++;people();return shift}
+// after m.turn minutes a screen changes its scene. That waits until no train, crowd or rocket is under way to or from a building
+function nextScene(t){if(meet||SIM.trainAt(W.train,t)!==null||W.evs.some(e=>e.k==='launch'))return false;
+ const m=[...M.values()].find(m=>m.turn&&!m.lost&&!m.gone&&t>=m.scene+m.turn*60);if(!m)return false;
+ W.ms=arrange(m).ms;W.v++;m.scene=t;log(`${m.name} now shows ${m.blds.join(', ')}`);return true}
 
 // ---------- train: comes out of the left mountain, stops at stations, leaves through the right one
 const VT=96,ACC=58;
@@ -94,6 +102,7 @@ function tick(){const t=now();let dirty=false;
    if(w.m==='run'&&t>=w.e&&meet){stand(w,Math.max(.5,meet.end-t+R()*2),meet.m);dirty=true;continue}
    if(t>=w.until&&(t>=w.e||w.m==='hid')){decide(w,t,bl);dirty=true}}
   if(meet&&t>meet.end+3)meet=null;
+  dirty=nextScene(t)||dirty;
   if(t>nextTrain&&SIM.trainAt(W.train,t)===null){planTrain([],t,-6,VT,W.ms,W.L);dirty=true}}
  const n=W.evs.length;W.evs=W.evs.filter(e=>t<e.t+30);if(dirty||n!==W.evs.length)send()}
 setInterval(tick,100);
@@ -121,9 +130,9 @@ function drop(m,why){if(m.lost)return;m.lost=now();{const r=m.res;m.res=null;if(
 function join(q,res){const id=String(q.get('id')||'').replace(/[^\w-]/g,'').slice(0,40);if(!id)return null;let m=M.get(id);const t=now(),inch=num(q.get('inch'),5,90,12.5),pw=num(q.get('w'),64,16000,1366),ph=num(q.get('h'),64,16000,768),mm=inch*25.4/Math.hypot(pw,ph);
  // a machine that was rebooted or reloaded takes its old place back
  if(!m){const P=Math.round(num(q.get('pos'),-99,99,0)),o=[...M.values()].find(o=>o.pos===P&&(o.gone||o.lost));if(o){M.delete(o.id);W.ms.forEach(x=>{if(x.id===o.id)x.id=id});q.set('keep',o.blds)}}
- const back=!!m,was=m&&JSON.stringify([m.pos,m.w,m.h,m.want,m.look,m.name,m.lost]);if(!m){if(M.size>=40)return null;m={id,since:t,blds:q.get('keep')?q.get('keep').split(','):[]};M.set(id,m)}if(m.res&&m.res!==res)try{m.res.end()}catch{}
- m.name=(q.get('name')||'').replace(/[\x00-\x1f<>&"]/g,'').trim().slice(0,18)||'Screen';m.pos=freePos(Math.round(num(q.get('pos'),-99,99,0)),id);m.look=Math.round(num(q.get('look'),0,4,3));m.w=Math.round(pw*mm*10)/10;m.h=Math.round(ph*mm*10)/10;m.want=q.get('bld')||'';
- m.seen=t;m.lost=0;m.gone=0;m.res=res;if(!back||was!==JSON.stringify([m.pos,m.w,m.h,m.want,m.look,m.name,0])){layout();log(`${m.name} ${back?'is back':'joined'} at position ${m.pos}, ${Math.round(m.w)} x ${Math.round(m.h)} mm`)}return m}
+ const back=!!m,was=m&&JSON.stringify([m.pos,m.w,m.h,m.look,m.name,m.lost]);if(!m){if(M.size>=40)return null;m={id,since:t,scene:t,want:q.get('bld')||'',blds:q.get('keep')?q.get('keep').split(','):[]};M.set(id,m)}if(m.res&&m.res!==res)try{m.res.end()}catch{}
+ m.name=(q.get('name')||'').replace(/[\x00-\x1f<>&"]/g,'').trim().slice(0,18)||'Screen';m.pos=freePos(Math.round(num(q.get('pos'),-99,99,0)),id);m.look=Math.round(num(q.get('look'),0,4,3));m.w=Math.round(pw*mm*10)/10;m.h=Math.round(ph*mm*10)/10;m.turn=num(q.get('turn'),0,240,10);
+ m.seen=t;m.lost=0;m.gone=0;m.res=res;if(!back||was!==JSON.stringify([m.pos,m.w,m.h,m.look,m.name,0])){layout();log(`${m.name} ${back?'is back':'joined'} at position ${m.pos}, ${Math.round(m.w)} x ${Math.round(m.h)} mm`)}return m}
 
 const FILES={'/':['index.html','text/html'],'/client.js':['client.js','text/javascript'],'/art.js':['art.js','text/javascript'],'/art3d.js':['art3d.js','text/javascript'],'/sim.js':['sim.js','text/javascript'],'/three.min.js':['three.min.js','text/javascript'],'/tiny/tinytown.c':['../tiny/tinytown.c','text/plain'],'/tiny/tinytown-i386':['../tiny/tinytown-i386','application/octet-stream']};
 // fingerprint of the files a page is made of. Pages compare it when they connect, and reload if theirs is old

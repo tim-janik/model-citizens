@@ -60,7 +60,8 @@ kbd{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;margin
 <div class="f">
 <label>Name of this machine<input id="name" maxlength="18" autocomplete="off" placeholder="X61"><small>Shows up on the station's departure board.</small></label>
 <label>Screen size in inches<input id="inch" type="number" min="5" max="90" step="0.1" value="12.5"><small>So people are equally tall on every screen.</small></label>
-<label>Building<select id="bld"><option value="">Let the town decide</option></select><small>Wide screens get more than one.</small></label>
+<label>Building<select id="bld"><option value="">Let the town decide</option></select><small>What the screen starts with. Wide screens get more than one.</small></label>
+<label>Minutes per scene<input id="turn" type="number" min="0" max="240" step="any" value="10"><small>Then other buildings take their turn. 0 to 240, 0 keeps the scene.</small></label>
 </div>
 <button id="go">Move in (F9)</button><p id="err" hidden></p>
 </form>
