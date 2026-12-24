@@ -775,6 +775,12 @@ BLD.entrance={n:'Entrance',w:186,st(p,S,H){const T=Math.min(H-15,104),C='#4b5677
   person(p,ALL[k],k,x,34.4,go?((x/17.5)%1+1)%1:t*.45%1,1,!go,{noshadow:1});if(u>6.8)p.ell(x+2.4,44,1.9,1.4,BANDC[((m%4)+4)%4])}
  arch(on);who(p,VOL.guard,-42,34.4,t,1);if(p.t>1&&on)p.glow(-7,65,9,'#5fe39a',.5)}};
 
+// ---------- what people on the path get: something to eat or drink, a halo, a sign to meet at
+// a waffle or a cup in the hand of somebody who faces d; pizza is a slice()
+function snack(p,k,x,y,d){if(k==='waffle')waffle(p,x+d*4,y,p.t===0?3.6:4);
+ else if(k==='coffee'){p.rr(d>0?x+1.4:x-6,y-3,4.6,5.4,1,'#ffffff');p.rect(d>0?x+1.8:x-5.6,y+1.2,3.8,1.2,'#5a3a26');if(p.t>0)p.line(x+d*4,y+3.4,x+d*5,y+6,.6,'#ffffff')}
+ else slice(p,x,y,d)}
+function placard(p,x,s){const w=s.length*(p.t===0?7:5)+7;p.rect(x-.9,1,1.8,50,'#8a5a34');p.rect(x-5,0,10,1.8,'#5a3a26');p.rr(x-w/2,50,w,12,1.4,'#231f3a');p.rr(x-w/2+1,51,w-2,10,1,'#fff3dc');p.text(s,x,p.t===0?52:53.2,5.4,'#7a2a2a')}
 const ORDER=['messe','station','heaven','coffee','blink','kids','pizza','poc','lounge','bof','hack','waffle','rocket','voc','round','noc','libre','court','lingo','entrance','square','hut'];
 // ---------- one screen of the town
 function makeView(o){const S={w:o.w,h:o.h,H:o.h-BOT,px:o.px,s:o.px[0]/o.w,tier:o.tier,x0:o.x0,first:o.first,last:o.last,blds:o.blds||[]},[W,H]=S.px,v={S};
@@ -799,17 +805,20 @@ function drawView(v,g,c){const S=v.S,[W,H]=S.px,t=c.t,p=new Pen(g,S.tier).at(0,M
  if(c.X){smoke(p,S,t,c.X);const n=c.X(t);if(n!==null){const x=n-S.x0;if(x>-10&&x-TRAINLEN<S.w+10)train(p,x,S)}}
  for(const m of v.mt)g.drawImage(m.c,m.x,0);
  for(const x of v.lamps)g.drawImage(v.lamp,Math.round(p.X(x)-v.lamp.width/2),Math.round(p.Y(4))-v.lamp.height+2);
+ if(c.bof&&Math.abs(c.bof.x-S.x0-S.w/2)<S.w/2+40)placard(p,c.bof.x-S.x0,c.bof.s);
  const ws=(c.walkers||[]).filter(w=>w.x-S.x0>-45&&w.x-S.x0<S.w+45).sort((a,b)=>b.foot-a.foot);
- for(const w of ws){const x=w.x-S.x0;person(p,ALL[w.c],w.c,x,w.foot,w.ph,w.d,w.still,{hop:w.hop});
-  if(w.eat)slice(p,x+w.d*4.6,w.foot+(w.hop||0)+(ALL[w.c].kid?.78:1)*(11+5*clamp(.5+2*Math.sin(t*1.6+w.c))),w.d);
-  if(w.ask){bubble(p,x,w.foot+32,'?')}}
+ for(const w of ws){const x=w.x-S.x0;person(p,ALL[w.c],w.c,x,w.foot,w.ph,w.d,w.still,{hop:w.hop,sit:w.sit});
+  if(c.angels&&ALL[w.c].hat!=='halo')hoop(p,x,w.foot+(w.hop||0)+(ALL[w.c].kid?.78:1)*(HATH[ALL[w.c].hat]||27.5),5,1.7,p.t===0?1.8:1.2,'#ffd23f');
+  if(w.eat)snack(p,w.eat,x+w.d*4.6,w.foot+(w.hop||0)+(ALL[w.c].kid?.78:1)*(11+5*clamp(.5+2*Math.sin(t*1.6+w.c))),w.d);
+  if(w.ask){bubble(p,x,w.foot+32,w.ask,ASKC[w.ask])}}
  for(const m of v.mt)g.drawImage(m.c2,m.x,0);
  for(const b of v.b)if(b.d.fa)b.d.fa(p.at(Math.round(p.X(b.x)),p.oy,S.s),S,S.H,c);
  g.drawImage(v.fg,0,v.fy);
  for(const e of c.ducks||[])for(let i=0;i<e.n;i++){const a=t-e.t-rnd(e.seed+i*3)*(e.n>1?2.6:0);if(a<0||a>13)continue;const x=e.x+(e.n>1?rnd(e.seed+i*7)*e.w:0)-S.x0;if(x<-14||x>S.w+14)continue;const z=e.n>1?.4+rnd(e.seed+i)*.5:.7,fy=e.n>1?-23+rnd(e.seed+i*11)*24:-16,y0=e.y??S.H+14,T=Math.sqrt(2*Math.max(1,y0-fy)/240);let y=fy;if(a<T)y=y0-120*a*a;else{const b=a-T;if(b<.5)y=fy+60*b*(1-b/.5)*.5}const k=a>11.5?Math.max(.05,1-(a-11.5)/1.5):1;duck(p.sub(x,y,z*k,rnd(e.seed+i*5)>.5?1:-1),p.t)}
  const n=Math.round(S.w*S.h/(p.t===0?1100:420)*(c.storm?4:1)),wind=c.storm?70:0;for(let i=0;i<n;i++){const k=9+rnd(i+9)*14,yy=S.h+12,y=((rnd(i*7+S.x0)*yy-k*(c.storm?3:1)*t)%yy+yy)%yy-BOT-4,x=((rnd(i*13+S.x0*3)*S.w+4*Math.sin(t*(.4+i%3*.2)+i)-wind*t*(.7+rnd(i)*.6))%S.w+S.w)%S.w;
   if(p.aa){g.globalAlpha=.35+.5*rnd(i);const r=.3+.5*rnd(i*3);g.fillStyle='#ffffff';g.beginPath();g.arc(p.X(x),p.Y(y),r*p.s,0,7);g.fill()}else p.rect(x,y,.1,.1,'#ffffff')}g.globalAlpha=1}
-const ALL=CIT.concat(RES);
-const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,pieR,tile,karts,PIT,VOL,BANDC,TOPICS,SPR,hillsS:hills,skyS,moon,TUN};
+const ALL=CIT.concat(RES),HATH={cone:33,top:31,antenna:33,chef:32,bun:28,cat:29,beanie:30}, // how high a halo floats, by hat
+ ASKC={'?':'#d6402b','+':'#d6402b','OK':'#2f6b4f','...':'#3f86b5'}; // colours of what is in a bubble
+const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,pieR,tile,karts,PIT,VOL,BANDC,TOPICS,HATH,ASKC,SPR,hillsS:hills,skyS,moon,TUN};
 if(typeof module!=='undefined'&&module.exports)module.exports=A;else root.ART=A;
 })(typeof globalThis!=='undefined'?globalThis:this);

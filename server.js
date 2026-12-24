@@ -11,7 +11,7 @@ const num=(v,lo,hi,d)=>{v=parseFloat(v);return Number.isFinite(v)?Math.max(lo,Ma
 
 // ---------- the row of machines
 const M=new Map(); // id -> machine
-let W={epoch:EPOCH,tz:-new Date().getTimezoneOffset(),v:0,L:0,ms:[],train:[],ws:[],evs:[]};
+let W={epoch:EPOCH,tz:-new Date().getTimezoneOffset(),v:0,L:0,ms:[],train:[],ws:[],evs:[],bof:null};
 const row=()=>[...M.values()].sort((a,b)=>a.pos-b.pos||a.since-b.since);
 function freePos(want,id){const used=new Set([...M.values()].filter(m=>m.id!==id).map(m=>m.pos));if(!used.has(want))return want;const d=want<0?-1:1;for(let i=1;i<60;i++){if(!used.has(want+d*i))return want+d*i;if(!used.has(want-d*i))return want-d*i}return want}
 function layout(){const old=W.ms,list=row();let x=0;const used=new Set(list.map(m=>m.want).filter(k=>ART.BLD[k]));
@@ -27,7 +27,7 @@ function layout(){const old=W.ms,list=row();let x=0;const used=new Set(list.map(
  const t=now(),nose=SIM.trainAt(W.train,t);
  for(const w of W.ws){const cur=SIM.walkAt(w,t),nx=shift(cur);w.x=nx;w.t=t;w.v=0;w.e=t;if(w.m!=='hid')w.m='idle';w.until=t+.05+R()*.6}
  if(nose!==null){const v=SIM.trainV(W.train,t),d=shift(Math.min(nose,W.L))-Math.min(nose,W.L),past=W.train.filter(s=>s.t<=t).map(s=>({...s,x:s.x+d}));planTrain(past,t,nose+d,Math.max(v,0),ms,L)}
- if(meet)meet.x=shift(meet.x);W.ms=ms;W.L=L;W.v++;people();return shift}
+ if(meet)meet.x=shift(meet.x);W.bof=hurt=null;W.ms=ms;W.L=L;W.v++;people();return shift}
 
 // ---------- train: comes out of the left mountain, stops at stations, leaves through the right one
 const VT=96,ACC=58;
@@ -38,9 +38,9 @@ function planTrain(past,t,x,v,ms,L){const P=past.slice(-8);let T=t,X=x,V=v;const
 let nextTrain=3;
 
 // ---------- people
-const SPEED=c=>[46,52,44,50,56,48,38,50,47,58,52,45,48,50,44,50,46,47,49][c]||47;
-function people(){const n=M.size?Math.min(ART.ALL.length,Math.round(4+W.L/130)):0,have=new Set(W.ws.map(w=>w.c));
- const order=[0,5,2,3,1,10,8,6,4,7,9,17,18,11,13,12,14,15,16];for(const c of order){if(W.ws.length>=n)break;if(have.has(c))continue;const t=now();
+const SPEED=c=>[46,52,44,50,56,48,38,50,47,58,52,45,48,50,44,50,46,47,49,47,54,42,44,50,43,34,64,45,58,46][c]||47,VOL=ART.VOL,rides=w=>ART.ALL[w.c].acc==='car';
+function people(){const n=M.size?Math.min(ART.ALL.length,Math.round(5+W.L/100)):0,have=new Set(W.ws.map(w=>w.c));
+ const order=[0,VOL.angel,5,2,VOL.baker,3,VOL.driver,1,VOL.penguin,VOL.medic,10,VOL.dect,6,VOL.guard,8,VOL.camera,4,VOL.bands,7,VOL.barista,VOL.racer,9,17,18,11,13,12,14,15,16];for(const c of order){if(W.ws.length>=n)break;if(have.has(c))continue;const t=now();
   W.ws.push(W.ws.length<5&&W.v<2?{c,f:+(R()*4-2).toFixed(1),x:R()*W.L,t,v:0,e:t,m:'idle',d:R()<.5?1:-1,until:t+R()*1.5}:{c,f:+(R()*4-2).toFixed(1),x:R()<.5?-14:W.L+14,t,v:0,e:t,m:'hid',d:1,until:t+1+R()*6})}
  while(W.ws.length>n)W.ws.pop()}
 const blocks=()=>W.ms.filter(m=>m.lost).map(m=>[m.x0-GAP/2,m.x0+m.w+GAP/2]);
@@ -48,13 +48,28 @@ function walkTo(w,X,m,sp){const t=now(),x=SIM.walkAt(w,t),dx=X-x;w.x=x;w.t=t;if(
 function stand(w,s,m='idle'){const t=now();w.x=SIM.walkAt(w,t);w.t=w.e=t;w.v=0;w.m=m;w.until=t+s}
 let meet=null; // everybody runs to a building with the field f, or to x. Those who are there are in mode m until the end
 const place=f=>W.ms.flatMap(m=>m.lost?[]:m.blds.filter(b=>ART.BLD[b.k][f]).map(b=>m.x0+b.x)); // middles of the buildings that have the field f
+const treat=(w,k)=>{w.g=k;w.gt=now()+14+R()*12};
+const idle=w=>(w.m==='idle'||w.m==='walk')&&!rides(w)&&(x=>x>24&&x<W.L-24)(SIM.walkAt(w,now()));
+// a small session: a few people nearby meet around a sign in the middle of the screen m
+let nextBof=20,nextSlip=70;
+function bof(m){if(W.bof||meet||!m||m.lost)return false;const t=now(),bl=blocks(),x=m.x0+m.w/2+(R()-.5)*Math.max(0,m.w-220),at=w=>SIM.walkAt(w,t);
+ const l=W.ws.filter(w=>idle(w)&&Math.abs(at(w)-x)<420&&!bl.some(([a])=>(a-at(w))*(a-x)<0)).sort((a,b)=>Math.abs(at(a)-x)-Math.abs(at(b)-x)).slice(0,5);if(l.length<2)return false;
+ W.bof={x,s:pick(ART.TOPICS),end:t+20+R()*10};const X=[-15,15,-33,33,-51].slice(0,l.length).sort((a,b)=>a-b);l.sort((a,b)=>at(a)-at(b)).forEach((w,i)=>walkTo(w,x+X[i],'tobof',80));return true}
+// somebody near x slips on the ice and waits for the medic
+let hurt=null;
+function slip(x){if(hurt||meet)return false;const t=now(),d=w=>Math.abs(SIM.walkAt(w,t)-x),p=W.ws.filter(w=>idle(w)&&w.c!==VOL.medic).sort((a,b)=>d(a)-d(b))[0];if(!p)return false;const s=20+W.L/125;stand(p,s,'hurt');hurt={w:p,end:t+s};
+ let m=W.ws.find(w=>w.c===VOL.medic);if(!m){m={c:VOL.medic,f:0,x:0,t,v:0,e:t,m:'hid',d:1,until:t};W.ws.push(m)}if(m.m==='hid'){m.x=p.x<W.L/2?-14:W.L+14;m.until=t}else if(m.m!=='stuck')stand(m,.3);return true}
 function decide(w,t,bl){
- if(w.m==='hid'){w.d=w.x<W.L/2?1:-1;w.x=w.d>0?-14:W.L+14;w.t=w.e=t;const b=bl.find(([a,b])=>w.x>a-1&&w.x<b+1||(w.d>0?a<20:b>W.L-20));if(b){w.until=t+3;return}walkTo(w,w.x+w.d*(80+R()*260),'walk');return}
+ if(w.m==='hid'){w.d=w.x<W.L/2?1:-1;w.x=w.d>0?-14:W.L+14;w.t=w.e=t;const b=bl.find(([a,b])=>w.x>a-1&&w.x<b+1||(w.d>0?a<20:b>W.L-20));if(b){w.until=t+3;return}walkTo(w,w.x+w.d*(hurt&&w.c===VOL.medic?40:80+R()*260),'walk');return}
  const x=SIM.walkAt(w,t),inside=bl.find(([a,b])=>x>a&&x<b);if(inside){if(w.m!=='stuck'){stand(w,1e6,'stuck')}return}
+ // the medic runs to whoever slipped
+ if(hurt&&w.c===VOL.medic&&w.m!=='aid'){const p=hurt.w,X=p.x+(x<p.x?-13:13);if(!bl.some(([a,b])=>(a-x)*(a-X)<0)){if(Math.abs(X-x)>1)walkTo(w,X,'run',125);else{stand(w,4,'aid');w.d=x<p.x?1:-1;hurt.end=p.until=w.until}return}}
  if(meet&&t<meet.end){if(w.m!=='run'&&w.m!==meet.m){const open=X=>!bl.some(([a,b])=>(a-x)*(a-X)<0),X=(place(meet.f).find(open)??meet.x)+(R()-.5)*170;if(open(X))walkTo(w,Math.max(20,Math.min(W.L-20,X)),'run',112+R()*30);else stand(w,2)}else stand(w,meet.end-t+R()*2,meet.m);return}
  if(x<0||x>W.L){w.m='hid';w.x=x<0?W.L+14:-14;w.t=w.e=t;w.v=0;w.until=t+2.5+R()*6;return}
  if(w.m==='walk'&&R()<.7&&place('dance').some(X=>Math.abs(X-x)<80)){stand(w,12+R()*18,'dance');return}
- if(w.m==='walk'&&R()<.24){stand(w,1.5+R()*4);return}
+ // something to eat or drink on the way
+ if(w.m==='walk'&&!rides(w)&&R()<.7){const k=['waffle','coffee'].find(f=>place(f).some(X=>Math.abs(X-x)<80));if(k){treat(w,k);stand(w,3+R()*5);return}}
+ if(w.m==='walk'&&R()<(w.c===VOL.baker?.8:.24)){stand(w,1.5+R()*4);return}
  if(w.m!=='walk'&&w.m!=='q'&&R()<.3)w.d=-w.d;
  let X=x+w.d*(90+R()*420);if(X<24)X=-14;if(X>W.L-24)X=W.L+14;
  const b=bl.find(([a,b])=>w.d>0?a>=x-2&&a<X:b<=x+2&&b>X);
@@ -63,7 +78,14 @@ function decide(w,t,bl){
 function tick(){const t=now();let dirty=false;
  for(const m of M.values()){if(!m.lost&&t-m.seen>7)drop(m,'no answer');if(m.gone&&t>m.gone){M.delete(m.id);log(`${m.name} left`);layout();send();return}if(m.lost&&t-m.lost>HOLD){M.delete(m.id);log(`${m.name} was away for ${HOLD} s, closing the gap`);layout();send();return}}
  if(W.ms.length){const bl=blocks();
+  if(hurt&&(t>=hurt.end||hurt.w.m!=='hurt'))hurt=null;
+  if(W.bof&&t>=W.bof.end){W.bof=null;dirty=true}
+  if(t>nextBof){nextBof=t+50+R()*60;dirty=bof(pick(W.ms))||dirty}
+  if(t>nextSlip){nextSlip=t+90+R()*120;dirty=slip(R()*W.L)||dirty}
+  // free waffles for everybody who comes past the baker
+  const b=W.ws.find(w=>w.c===VOL.baker&&w.m==='idle');if(b)for(const w of W.ws)if(w!==b&&w.m!=='hid'&&!(w.gt>t)&&!rides(w)&&Math.abs(SIM.walkAt(w,t)-SIM.walkAt(b,t))<16){treat(w,'waffle');dirty=true}
   for(const w of W.ws){if((w.m==='q'||w.m==='stuck')&&!(w.m==='q'?bl.length:bl.some(([a,b])=>w.x>a&&w.x<b))){w.until=t+(w.q||0)*.35;w.m='idle2'}if(w.m==='toq'&&t>=w.e){stand(w,1e6,'q');dirty=true;continue}
+   if(w.m==='tobof'&&t>=w.e){stand(w,W.bof?W.bof.end-t+R():.5,W.bof?'bof':'idle');if(W.bof)w.d=w.x<W.bof.x?1:-1;dirty=true;continue}
    if(w.m==='run'&&t>=w.e&&meet){stand(w,Math.max(.5,meet.end-t+R()*2),meet.m);dirty=true;continue}
    if(t>=w.until&&(t>=w.e||w.m==='hid')){decide(w,t,bl);dirty=true}}
   if(meet&&t>meet.end+3)meet=null;
@@ -73,13 +95,15 @@ setInterval(tick,100);
 
 // ---------- things people can do from any keyboard
 const EV=(k,o={})=>{W.evs.push({k,t:now()+.15,...o});if(W.evs.length>40)W.evs.shift()};
+const CALL={t:['hall','party'],p:['food','pizza'],w:['waffle','waffle'],k:['coffee','coffee']}; // key: field of the building where everybody runs to, what they do there
 function key(id,k,x,y){const m=W.ms.find(m=>m.id===id);if(!m)return;k=String(k||'').toLowerCase();const t=now();
  if(k==='click'){EV('duck',{n:1,x:m.x0+num(x,0,m.w,m.w/2),y:num(y,-20,900,90),seed:Math.floor(R()*9e4)});return send()}
  if(k==='d')EV('duck',{n:34,x:m.x0+6,w:m.w-12,seed:Math.floor(R()*9e4)});
  else if(k==='j')EV('jump');else if(k==='s')EV('storm');
  else if(k==='l'){if(!W.evs.some(e=>e.k==='launch'&&t<e.t+24))EV('launch')}
- else if((k==='t'||k==='p')&&!meet){const f=k==='t'?'hall':'food',x=place(f)[0]??(m.x0+m.w/2);
-  meet=k==='t'?{f,x,end:t+13+W.L/240,m:'party'}:{f,x,end:t+13+Math.max(x,W.L-x)/112,m:'pizza'}; // the slowest one gets a pizza, too
+ else if(k==='a')EV('angel');else if(k==='b')bof(m);else if(k==='h')slip(m.x0+m.w/2);
+ else if(CALL[k]&&!meet){const[f,mode]=CALL[k],x=place(f)[0]??(m.x0+m.w/2);W.bof=null;
+  meet={f,x,end:t+13+(k==='t'?W.L/240:Math.max(x,W.L-x)/112),m:mode}; // the slowest one gets a pizza, too
   for(const w of W.ws)if(w.m!=='hid'&&w.m!=='stuck'){stand(w,R()*.7)}}
  if(/^[a-z0-9!?]$/.test(k)){const l=W.evs.filter(e=>e.k==='type').pop();EV('type',{s:((l&&t<l.t+4?l.s:'')+k.toUpperCase()).slice(-12)})}
  send()}
@@ -88,7 +112,7 @@ function key(id,k,x,y){const m=W.ms.find(m=>m.id===id);if(!m)return;k=String(k||
 const log=s=>console.log(new Date().toTimeString().slice(0,8)+'  '+s);
 const pub=()=>'data: '+JSON.stringify({now:now(),W})+'\n\n';
 function send(){const s=pub();for(const m of M.values())if(m.res&&!m.lost)m.res.write(s)}
-function drop(m,why){if(m.lost)return;m.lost=now();{const r=m.res;m.res=null;if(r)try{r.end()}catch{}}log(`${m.name} dropped out (${why}); people queue for up to ${HOLD} s`);const t=now();W.ms.forEach(q=>{if(q.id===m.id)q.lost=true});const bl=blocks();for(const w of W.ws){const x=SIM.walkAt(w,t);if(w.m==='hid')continue;if(bl.some(([a,b])=>x>a&&x<b))stand(w,1e6,'stuck');else if(w.v)stand(w,R()*.5)}W.v++;send()}
+function drop(m,why){if(m.lost)return;m.lost=now();W.bof=null;{const r=m.res;m.res=null;if(r)try{r.end()}catch{}}log(`${m.name} dropped out (${why}); people queue for up to ${HOLD} s`);const t=now();W.ms.forEach(q=>{if(q.id===m.id)q.lost=true});const bl=blocks();for(const w of W.ws){const x=SIM.walkAt(w,t);if(w.m==='hid')continue;if(bl.some(([a,b])=>x>a&&x<b))stand(w,1e6,'stuck');else if(w.v)stand(w,R()*.5)}W.v++;send()}
 function join(q,res){const id=String(q.get('id')||'').replace(/[^\w-]/g,'').slice(0,40);if(!id)return null;let m=M.get(id);const t=now(),inch=num(q.get('inch'),5,90,12.5),pw=num(q.get('w'),64,16000,1366),ph=num(q.get('h'),64,16000,768),mm=inch*25.4/Math.hypot(pw,ph);
  // a machine that was rebooted or reloaded takes its old place back
  if(!m){const P=Math.round(num(q.get('pos'),-99,99,0)),o=[...M.values()].find(o=>o.pos===P&&(o.gone||o.lost));if(o){M.delete(o.id);W.ms.forEach(x=>{if(x.id===o.id)x.id=id});q.set('keep',o.blds)}}
