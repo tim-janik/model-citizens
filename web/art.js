@@ -325,7 +325,7 @@ function mountSpur(p){const st=p.aa?.5:1/p.s,e=CAVE.a-CAVE.w/2;for(let u=0;u<e;u
  for(let i=0;i<9;i++)p.rect(rnd(i*3)*(e-3),-6+rnd(i*5+1)*42,2.6,1.6,i%2?'#3a3a78':'#6a68a8');p.ell(3,-12,9,2.8,'#f4f7ff');
  pillar(p,CAVE.a-CAVE.w,CAVE.w+.4,CAVE.y0,CAVE.h,0);arch(p,CAVE,0,4)}
 // ---------- buildings. p: origin at the middle of the lot on the feet line; H: free height above it in mm
-const BLD={};
+const BLD=Object.create(null); // names from the network are looked up here, so it has no `constructor`
 const ringC=(cx,cy,r,th)=>{const P=[];for(let i=0;i<=20;i++){const a=(44+i*13.6)*Math.PI/180;P.push([cx+r*.94*Math.cos(a),cy+r*Math.sin(a)])}for(let i=20;i>=0;i--){const a=(44+i*13.6)*Math.PI/180;P.push([cx+(r-th)*.94*Math.cos(a),cy+(r-th)*Math.sin(a)])}return P};
 const crowd=(p,x0,x1,y,t,hop)=>{const cs=['#5a2f63','#43264f','#2c1b3c'];for(let r=0;r<(p.t?3:2);r++)for(let x=x0+(r%2)*3.6,i=0;x<x1;x+=p.t?7.6:8.8,i++){const X=x+rnd(i+r*40)*2,b=Math.abs(Math.sin(t*(2.6+i%3*.4)+i+r))*(hop?3.4:1.6),Y=y-r*5+b,c=cs[r];p.ell(X,Y,2.5,2.8,c);p.rr(X-3.3,12,6.6,Math.max(1,Y-13.6),2.4,c);if((i*7+r)%5===0&&p.t)p.line(X+2.5,Y-4,X+4.4,Y+5,1.5,c);if((i*3+r)%11===0)p.rect(X+3.2,Y+3,2.4,3.4,'#d8f2ff')}};
 
