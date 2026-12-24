@@ -11,7 +11,7 @@ const two=n=>String(n).padStart(2,'0');
 // what one screen needs to draw at server time t (seconds)
 function stateAt(W,t){const d=new Date(W.epoch+t*1000),loc=new Date(d.getTime()+W.tz*60000),hour=loc.getUTCHours(),min=loc.getUTCMinutes();
  const jump=W.evs.find(e=>e.k==='jump'&&t>=e.t&&t<e.t+3),la=W.evs.filter(e=>e.k==='launch'&&t>=e.t&&t<e.t+23).pop(),ty=W.evs.filter(e=>e.k==='type'&&t>=e.t&&t<e.t+9).pop();
- const talk=W.ws.filter(w=>w.m==='bof'),voice=talk[Math.floor(t/2.4)%talk.length],aid=W.ws.some(w=>w.m==='aid'); // who speaks in a small session; is the medic there?
+ const talk=W.bof?W.ws.filter(w=>w.m==='bof'):[],voice=talk[Math.floor(t/2.4)%talk.length],aid=W.ws.some(w=>w.m==='aid'); // who speaks in a small session; is the medic there?
  const walkers=[];for(const w of W.ws){if(w.m==='hid')continue;const x=walkAt(w,t),mv=t<w.e&&w.v!==0,dn=w.m==='dance',beat=t*2+w.c*.25,st=w.m==='run'?25:17.5;
   walkers.push({c:w.c,x,foot:w.f,d:dn&&Math.floor(beat/4)%2?-w.d:w.d,still:!mv&&!dn,ph:dn?(t+w.c*.17)%1:mv?((x*w.d/st)%1+1)%1:(t*.45+w.c*.17)%1,hop:jump?Math.abs(Math.sin((t-jump.t)*7+w.c))*9:w.m==='party'?Math.abs(Math.sin(t*6+w.c))*5:dn?Math.abs(Math.sin(beat*Math.PI))*3:0,eat:FOOD.includes(w.m)?w.m:w.g&&t<w.gt?w.g:'',sit:w.m==='hurt',ask:w.m==='q'&&w.q===0&&!mv?'?':w.m==='hurt'?(aid?'OK':'+'):w===voice&&t%2.4>.4?'...':''})}
  const live=W.ms.filter(m=>!m.lost),rows=live.map((m,i)=>{const k=new Date(loc.getTime()+(i+1)*60000);return[two(k.getUTCHours())+':'+two(k.getUTCMinutes()),ascii(m.name)||'SCREEN','GL '+(i%3+1)]});
