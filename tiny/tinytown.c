@@ -23,18 +23,41 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
 #include <linux/fb.h>
 #include <linux/kd.h>
+#include <linux/vt.h>
 
 static uint8_t *fb, *inbuf; static size_t fblen, incap;
 static int W, H, K, sw, sh, stride, bpp, ro, go, bo, rl, gl, bl, tty = -1, quit;
 static uint16_t *pic; static uint8_t *dirty;
 static struct termios told; static int tset;
+static volatile sig_atomic_t away, back;       /* another console is on the screen, ours has returned */
 
 static void stop(int s) { (void)s; quit = 1; }
 static void restore(void) {
   if (tset) tcsetattr(0, TCSANOW, &told);
-  if (tty >= 0) { ioctl(tty, KDSETMODE, KD_TEXT); if (write(tty, "\033[?25h\033[2J\033[H", 13) < 0) {} }
+  if (tty >= 0) { struct vt_mode m = {0}; ioctl(tty, VT_SETMODE, &m); ioctl(tty, KDSETMODE, KD_TEXT); if (write(tty, "\033[?25h\033[2J\033[H", 13) < 0) {} }
+}
+static void crash(int s) { restore(); signal(s, SIG_DFL); raise(s); }
+/* Linux only leaves a graphics console, like with Ctrl+Alt+F2, if its program agrees */
+static void leave(int s) { (void)s; away = 1; ioctl(tty, VT_RELDISP, 1); }
+static void enter(int s) { (void)s; ioctl(tty, VT_RELDISP, VT_ACKACQ); back = 1; away = 0; }
+static void hold(int how) { sigset_t u; sigemptyset(&u); sigaddset(&u, SIGUSR1); sigaddset(&u, SIGUSR2); sigprocmask(how, &u, NULL); }
+static void console(void) {
+  struct vt_mode m = {.mode = VT_PROCESS, .relsig = SIGUSR1, .acqsig = SIGUSR2}; struct vt_stat v; struct stat st;
+  if ((tty = open("/dev/tty", O_RDWR)) < 0) return;
+  hold(SIG_BLOCK); signal(SIGUSR1, leave); signal(SIGUSR2, enter); ioctl(tty, VT_SETMODE, &m);
+  if (!ioctl(tty, VT_GETSTATE, &v) && !fstat(0, &st) && major(st.st_rdev) == 4 && minor(st.st_rdev) != v.v_active) away = 1;
+  hold(SIG_UNBLOCK);
+  if (write(tty, "\033[9;0]\033[?25l", 12) < 0) {}
+}
+static void nolink(const char *host) {         /* a frozen picture would look like a locked up machine */
+  char b[300];
+  if (tty < 0) return;
+  snprintf(b, sizeof b, "\033[2J\033[HNO LINK. The server %s isn't answering. Trying again...\r\n", host);
+  ioctl(tty, KDSETMODE, KD_TEXT); if (write(tty, b, strlen(b)) < 0) {}
 }
 static uint32_t conv(uint16_t v) {
   uint32_t r = v >> 11 & 31, g = v >> 5 & 63, b = v & 31;
@@ -44,7 +67,9 @@ static uint32_t conv(uint16_t v) {
 static void blit(void) {                       /* bottom-aligned, every dot becomes K x K */
   static uint8_t *line; int x, y, i, bytes = bpp / 8;
   line = realloc(line, (size_t)(W * K + K) * 4);
-  for (y = 0; y < H; y++) {
+  hold(SIG_BLOCK);                             /* no switch to another console while drawing */
+  if (back) { back = 0; memset(dirty, 1, (size_t)H); }
+  for (y = 0; y < H && !away; y++) {
     int top = sh - (H - y) * K, n = 0;
     if (!dirty[y]) continue;
     dirty[y] = 0;
@@ -54,6 +79,7 @@ static void blit(void) {                       /* bottom-aligned, every dot beco
     }
     for (i = 0; i < K; i++) if (top + i >= 0 && top + i < sh) memcpy(fb + (size_t)(top + i) * stride, line, (size_t)n * bytes);
   }
+  hold(SIG_UNBLOCK);
 }
 static int dial(const char *host, const char *port) {
   struct addrinfo h = {0}, *a, *p; int s = -1;
@@ -148,20 +174,22 @@ int main(int argc, char **argv) {
   }
   fb = mmap(NULL, fblen, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
   if (fb == MAP_FAILED) { perror("mmap"); return 1; }
-  signal(SIGINT, stop); signal(SIGTERM, stop); signal(SIGHUP, stop); signal(SIGPIPE, SIG_IGN); atexit(restore);
-  if (isatty(0) && !tcgetattr(0, &told)) { struct termios t = told; t.c_lflag &= ~(tcflag_t)(ICANON | ECHO); t.c_cc[VMIN] = 0; t.c_cc[VTIME] = 0; tcsetattr(0, TCSANOW, &t); tset = 1; }
-  if (!test && (tty = open("/dev/tty", O_RDWR)) >= 0) { if (write(tty, "\033[9;0]\033[?25l\033[2J", 16) < 0) {} if (ioctl(tty, KDSETMODE, KD_GRAPHICS)) {} }
+  signal(SIGINT, stop); signal(SIGTERM, stop); signal(SIGHUP, stop); signal(SIGQUIT, stop); signal(SIGTSTP, SIG_IGN); signal(SIGPIPE, SIG_IGN); atexit(restore);
+  signal(SIGSEGV, crash); signal(SIGBUS, crash); signal(SIGFPE, crash); signal(SIGABRT, crash);
+  if (isatty(0) && !tcgetattr(0, &told)) { struct termios t = told; t.c_lflag &= ~(tcflag_t)(ICANON | ECHO); t.c_iflag &= ~(tcflag_t)IXON; t.c_cc[VMIN] = 0; t.c_cc[VTIME] = 0; tcsetattr(0, TCSANOW, &t); tset = 1; }
+  if (!test) console();
   snprintf(id, sizeof id, "t%lx%x", (long)time(NULL), (unsigned)getpid()); esc(nm, sizeof nm, name); esc(bd, sizeof bd, bld);
   while (!quit) {
     char rq[500]; uint8_t h[16]; int s = dial(host, port), nl = 0; uint32_t len;
-    if (s < 0) { sleep(2); continue; }
+    if (s < 0) { nolink(host); sleep(2); continue; }
     snprintf(rq, sizeof rq, "POST /tiny/feed?id=%s&name=%s&pos=%d&look=%d&inch=%.1f&w=%d&h=%d&fps=%d&turn=%.1f&bld=%s HTTP/1.0\r\nHost: x\r\nContent-Length: 2000000000\r\n\r\n", id, nm, atoi(pos), atoi(style), atof(inch), sw, sh, atoi(fps), atof(turn), bd);
-    if (write(s, rq, strlen(rq)) < 0) { close(s); sleep(2); continue; }
+    if (write(s, rq, strlen(rq)) < 0) { close(s); nolink(host); sleep(2); continue; }
     while (nl < 2 && !need(s, h, 1, host, port, id)) { if (h[0] == '\n') nl++; else if (h[0] != '\r') nl = 0; }
     if (nl == 2 && !need(s, h, 10, host, port, id) && !memcmp(h, "TT1\n", 4)) {
       W = h[4] | h[5] << 8; H = h[6] | h[7] << 8; K = h[8] | h[9] << 8;
       if (W > 0 && H > 0 && K > 0 && W <= 4096 && H <= 4096 && K <= 64) {
         pic = realloc(pic, (size_t)W * H * 2); dirty = realloc(dirty, (size_t)H); memset(pic, 0, (size_t)W * H * 2); memset(dirty, 1, (size_t)H);
+        if (tty >= 0) ioctl(tty, KDSETMODE, KD_GRAPHICS);
         while (!need(s, h, 4, host, port, id)) {
           size_t i = 0, at = 0, total = (size_t)W * H;
           len = h[0] | h[1] << 8 | h[2] << 16 | (uint32_t)h[3] << 24;
@@ -180,7 +208,7 @@ int main(int argc, char **argv) {
       }
     }
     if (quit) tell(host, port, id, 0);
-    close(s); if (!quit) sleep(1);
+    close(s); if (!quit) { nolink(host); sleep(1); }
   }
   return 0;
 }
