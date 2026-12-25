@@ -743,20 +743,21 @@ BLD.lingo={n:'Interpreters',w:166,st(p,S,H){const top=roofY(H,90)-2;
   else for(let j=0;j<3;j++)p.ell(x+17+j*6.4,top+5+h/2,1.3,1.3,'#aebae0')}}};
 
 // ---- free software: stalls of the two foundations, between them a penguin full of air
-BLD.libre={n:'Free software stalls',w:196,st(p,S,H){const pk=Math.min(H-13,124);
+const bigK=H=>(Math.min(H-13,124)-22)/28.4; // scale of the penguin
+BLD.libre={n:'Free software stalls',w:196,st(p,S,H){
  [[-62,'FSFE','#3f7fae','#2f5f86'],[62,'FSF','#a5482f','#7a2f3a']].forEach(([x,n,c,d],s)=>{p.rect(x-33,12,66,24,c);p.rect(x+28,12,5,24,d);for(let i=0;i<4;i++){const X=x-28+i*14;p.rr(X,16,10,13,.8,['#f4f7ff','#f2b632','#5fae7a','#f2e3c8'][(i+s)%4]);p.rect(X+2,24,6,2,'#2a2f52');p.rect(X+2,19.6,4.4,1.6,'#d6402b')}
   p.rect(x-32,34,64,33,'#4a2c34');p.vgrad(x-30.6,45,61,22,['#e8a65a','#ffdf9a']);for(const a of[-33,30])p.rect(x+a,34,3,34,'#f2e3c8');counter(p,x-34,x+34,46,d);
   // shirts on a line, tent roof in stripes
   for(let i=0;i<2;i++){const X=x+(s?-22:12)+i*11,C=['#5fae7a','#14131f','#d6402b','#3f86b5'][i+s*2];p.poly([[X-4.6,64],[X+4.6,64],[X+4.6,60],[X+2.6,61],[X+2.6,54],[X-2.6,54],[X-2.6,61],[X-4.6,60]],C);p.ell(X,58.4,1.1,1.1,'#ffffff')}
   for(let i=0;i<8;i++){const a=-36+i*9;p.poly([[x+a,66],[x+a+9,66],[x+(a+9)*.16,H>112?94:88],[x+a*.16,H>112?94:88]],i%2?'#f7f9ff':c);p.ell(x+a+4.5,66,4.5,2.6,i%2?'#f7f9ff':c)}p.rr(x-20,68.6,40,12,1.4,'#14131f');p.text(n,x,p.t===0?70.2:72,5.8,'#ffd772')});
- p.rr(-20,12,40,10,2,'#8a5a34');p.rect(-20,12,40,2,'#5a3a26');p.rect(-20,20.6,40,2,'#f4f7ff');const q=p.sub(-2,22,(pk-22)/28.4);penguin(q,0,true,p.t)},
+ p.rr(-20,12,40,10,2,'#8a5a34');p.rect(-20,12,40,2,'#5a3a26');p.rect(-20,20.6,40,2,'#f4f7ff');if(!S.d3)penguin(p.sub(-2,22,bigK(H)),0,true,p.t)}, // a model in 3D
  an(p,S,H,c){const t=c.t;[[14,-70,1,'#2f5f86'],[17,-46,-1,'#2f5f86'],[13,56,-1,'#7a2f3a'],[11,80,-1,'#7a2f3a']].forEach(([k,x,d,C])=>{who(p,k,x,38,t,d);hide(p,S,x,46,C,20)});
  // on the tables: stickers, books, discs, and a gnu to cuddle
  for(let i=0;i<4;i++)p.rect(-90+i*4.4,48,3.4,1.6+i%2,['#d6402b','#f2b632','#5fae7a','#3f86b5'][i]);p.rect(-60,48,8,2,'#d6402b');p.rect(-59,50,8,2,'#f4f7ff');
  {const b=Math.abs(Math.sin(t*1.2))*.8,x=68;p.ell(x,50.4,3.6,2.8,'#8a5a34');p.ell(x,54+b,2.6,3,'#a5703f');p.ell(x,52.4+b,1.6,1.5,'#e8d3ab');for(const s of[-1,1])p.line(x+s*1.8,56+b,x+s*4.4,57.6+b,1.1,'#f2e3c8')}
  // hearts for free software
  for(let i=0;i<3;i++){const a=(t/6+i/3)%1,x=(i%2?52:-56)+Math.sin(a*6+i*2)*4;if(a<.92)heart(p,x,60+a*(H-68),a<.8?2.6:2.6*(.92-a)*8,'#ff6a5a')}
- if(p.t>0){const q=p.sub(-2,22,(Math.min(H-13,124)-22)/28.4);if(t%4<.18)q.rect(3.2,20.6,2.6,3.8,'#231f3a')}}}; // it blinks
+ if(p.t>0&&!S.d3&&t%4<.18)p.sub(-2,22,bigK(H)).rect(3.2,20.6,2.6,3.8,'#231f3a')}}; // it blinks
 
 // ---- the entrance: security looks into the bags, angels put on the wrist bands
 BLD.entrance={n:'Entrance',w:186,st(p,S,H){const T=Math.min(H-15,104),C='#4b5677',D='#39425f';
@@ -819,6 +820,6 @@ function drawView(v,g,c){const S=v.S,[W,H]=S.px,t=c.t,p=new Pen(g,S.tier).at(0,M
   if(p.aa){g.globalAlpha=.35+.5*rnd(i);const r=.3+.5*rnd(i*3);g.fillStyle='#ffffff';g.beginPath();g.arc(p.X(x),p.Y(y),r*p.s,0,7);g.fill()}else p.rect(x,y,.1,.1,'#ffffff')}g.globalAlpha=1}
 const ALL=CIT.concat(RES),HATH={cone:33,top:31,antenna:33,chef:32,bun:28,cat:29,beanie:30}, // how high a halo floats, by hat
  ASKC={'?':'#d6402b','+':'#d6402b','OK':'#2f6b4f','...':'#3f86b5'}; // colours of what is in a bubble
-const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,pieR,tile,karts,PIT,VOL,BANDC,TOPICS,HATH,ASKC,SPR,hillsS:hills,skyS,moon,TUN};
+const A={makeView,drawView,BLD,ORDER,CIT,RES,ALL,Pen,person,duck,BOT,GAP,hillFar,hillMid,skyAt,ridge,mix,dk,lt,rnd,clamp,ctx2,mkCanvas:(w,h)=>mkCanvas(w,h),useCanvas:f=>{mkCanvas=f},BW,BH,lampShow,flightY,pieR,bigK,tile,karts,PIT,VOL,BANDC,TOPICS,HATH,ASKC,SPR,hillsS:hills,skyS,moon,TUN};
 if(typeof module!=='undefined'&&module.exports)module.exports=A;else root.ART=A;
 })(typeof globalThis!=='undefined'?globalThis:this);
