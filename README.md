@@ -78,10 +78,27 @@ Run it on a text console (Ctrl+Alt+F2). Your user has to be in the group "video"
 `sudo usermod -aG video $USER`, then log in again. `-s` is the style (0, 1 or 2),
 `-r` the minutes until the scene changes (default 10, 0 never). Esc quits.
 `./tinytown-i386 --help` lists all options.
+Ctrl+Alt+F1 to F6 still switch between the text consoles. "NO LINK" shows while the server doesn't answer.
 To build `tiny/tinytown-i386` on the server, run `make`. If `cc` can't link a static
 32-bit program, Make uses Zig or, if Zig isn't installed, downloads it via `uv`.
 For offline builds, install GCC multilib or Zig first, or let `uv` cache Zig while online.
 `make clean` removes the binary but keeps the checked-in three.js for offline use.
+
+### Start by itself after boot (antiX, without a browser)
+
+This turns the desktop off, logs in on the first text console only and starts tinytown there. The options
+are those of tinytown. Run it as the user who shall show the town, then reboot:
+
+    wget http://SERVER:4040/antix-tinytown.sh
+    sudo bash antix-tinytown.sh SERVER -p -3 -s 0 -n S10 -i 10.2
+
+Each start downloads tinytown from the server again. After a crash or Esc it starts again, too.
+"NO LINK" shows until the server answers. Ctrl+Alt+F2 to F6 are for logging in as usual.
+Run it again to change the options. To get the desktop back:
+
+    sudo rm /etc/profile.d/tinytown.sh
+    sudo sed -i '/tty1/s/ --autologin [^ ]*//' /etc/sv/getty-tty1/run   # /etc/inittab with sysvinit
+    echo /usr/bin/slimski | sudo tee /etc/X11/default-display-manager
 
 ## Keys, on any machine
 
@@ -113,6 +130,6 @@ There is no password. Anyone who can reach the port can join, and press D. Don't
 
 `server.js` row of machines, people, train. `web/sim.js` motion shared by server and screens. `web/art.js` all 2D drawing.
 `web/art3d.js` 3D. `web/client.js` the page. `tiny/` the route for old machines.
-`server/aux/antix-kiosk.sh` makes antiX start the browser after boot.
+`server/aux/antix-kiosk.sh` makes antiX start the browser after boot, `server/aux/antix-tinytown.sh` tinytown.
 `web/three.min.js` is three.js r160 (MIT licence, (c) three.js authors).
 `make -B vendor` downloads it again with curl and verifies its SHA-256 checksum.
