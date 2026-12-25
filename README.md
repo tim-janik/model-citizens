@@ -49,6 +49,22 @@ the longest time. It appears in the next gap between two trains. The buildings:
 
 F2 shows frames per second. F9 opens the settings, and F9 there moves back in.
 
+### Start by itself after boot (antiX)
+
+This logs in by itself and shows the town instead of the desktop. It needs the login manager slimski,
+which comes with antiX, and Chromium or Helium. Run it as the user who shall show the town:
+
+    sudo apt install chromium
+    wget http://SERVER:4040/antix-kiosk.sh
+    sudo bash antix-kiosk.sh "http://SERVER:4040/?pos=-1&look=2&name=X61&inch=12.1"
+
+Nothing protects the download, so read the script first if you don't trust the network.
+Then reboot. For another browser, add its command or full path at the end. Run it again to change the address.
+The screen saver and the power saving of the screen are off. The screen says "NO LINK" until the server answers.
+Messages of the browser are in `~/.cache/model-citizens.log`.
+A closed browser starts again. Ctrl+Alt+F2 opens a text console. To get the desktop back:
+`sudo sed -i '/^# model-citizens begin/,/^# model-citizens end/d' /etc/slimski.local.conf`
+
 ## Join without a browser (32-bit machines, 1 GB or much less)
 
 The server draws the picture, a tiny program puts the dots on the Linux console. No desktop needed.
@@ -97,5 +113,6 @@ There is no password. Anyone who can reach the port can join, and press D. Don't
 
 `server.js` row of machines, people, train. `web/sim.js` motion shared by server and screens. `web/art.js` all 2D drawing.
 `web/art3d.js` 3D. `web/client.js` the page. `tiny/` the route for old machines.
+`server/aux/antix-kiosk.sh` makes antiX start the browser after boot.
 `web/three.min.js` is three.js r160 (MIT licence, (c) three.js authors).
 `make -B vendor` downloads it again with curl and verifies its SHA-256 checksum.
