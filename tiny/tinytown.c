@@ -31,7 +31,8 @@
 
 static uint8_t *fb, *inbuf; static size_t fblen, incap;
 static int W, H, K, sw, sh, stride, bpp, ro, go, bo, rl, gl, bl, tty = -1, quit;
-static uint16_t *pic; static uint8_t *dirty;
+static uint16_t *pic; static uint8_t *dirty;   /* dirty: rows, or dots with -a */
+static int smooth;
 static struct termios told; static int tset;
 static volatile sig_atomic_t away, back;       /* another console is on the screen, ours has returned */
 
@@ -59,10 +60,73 @@ static void nolink(const char *host) {         /* a frozen picture would look li
   snprintf(b, sizeof b, "\033[2J\033[HNO LINK. The server %s isn't answering. Trying again...\r\n", host);
   ioctl(tty, KDSETMODE, KD_TEXT); if (write(tty, b, strlen(b)) < 0) {}
 }
+static uint32_t pack(uint32_t r, uint32_t g, uint32_t b) { return (r >> (8 - rl)) << ro | (g >> (8 - gl)) << go | (b >> (8 - bl)) << bo; }
 static uint32_t conv(uint16_t v) {
   uint32_t r = v >> 11 & 31, g = v >> 5 & 63, b = v & 31;
   r = r << 3 | r >> 2; g = g << 2 | g >> 4; b = b << 3 | b >> 2;
-  return (r >> (8 - rl)) << ro | (g >> (8 - gl)) << go | (b >> (8 - bl)) << bo;
+  return pack(r, g, b);
+}
+/* Scale2x or Scale3x: cut the corners of a dot in the colour of its neighbours. s and t: dots per row in p and o */
+static void grow(const uint16_t *p, int s, uint16_t *o, int t) {
+  uint16_t a = p[-s - 1], b = p[-s], c = p[1 - s], d = p[-1], e = *p, f = p[1], g = p[s - 1], h = p[s], i = p[s + 1];
+  int x, y, db, bf, hd, fh, k = K - 1;
+  for (y = 0; y < K; y++) for (x = 0; x < K; x++) o[y * t + x] = e;
+  if (b == h || d == f) return;
+  db = d == b; bf = b == f; hd = h == d; fh = f == h;
+  if (db) o[0] = d;
+  if (bf) o[k] = f;
+  if (hd) o[k * t] = d;
+  if (fh) o[k * t + k] = f;
+  if (K == 2) return;
+  if ((db && e != c) || (bf && e != a)) o[1] = b;
+  if ((hd && e != a) || (db && e != g)) o[t] = d;
+  if ((bf && e != i) || (fh && e != c)) o[t + 2] = f;
+  if ((fh && e != g) || (hd && e != i)) o[2 * t + 1] = h;
+}
+/* Grow a dot twice, to K*K times its size, and shrink that to K x K with the average colours */
+static void soften(int x, int y, uint32_t *out) {
+  uint16_t n[25], m[81], q[9]; const uint16_t *p = n + 12; int i, j, u, v, k = K * K;
+  for (j = 0; j < 5; j++) for (i = 0; i < 5; i++) {
+    int a = x + i - 2, b = y + j - 2;
+    n[j * 5 + i] = pic[(b < 0 ? 0 : b < H ? b : H - 1) * W + (a < 0 ? 0 : a < W ? a : W - 1)];
+  }
+  for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) if (p[j * 5 + i] != *p) goto edge;
+  for (i = 0; i < k; i++) out[i] = conv(*p);
+  return;
+edge:
+  for (j = 0; j < 3; j++) for (i = 0; i < 3; i++) grow(p + (j - 1) * 5 + i - 1, 5, m + (j * 9 + i) * K, 9);
+  for (v = 0; v < K; v++) for (u = 0; u < K; u++, out++) {
+    uint32_t r = 0, g = 0, b = 0;
+    grow(m + (K + v) * 9 + K + u, 9, q, K);
+    for (i = 1; i < k && q[i] == q[0]; i++) {}
+    if (i == k) { *out = conv(q[0]); continue; }
+    for (i = 0; i < k; i++) { uint32_t w = q[i], a = w >> 11, c = w >> 5 & 63, d = w & 31; r += a << 3 | a >> 2; g += c << 2 | c >> 4; b += d << 3 | d >> 2; }
+    *out = pack(r / k, g / k, b / k);
+  }
+}
+static void blitsmooth(void) {
+  uint32_t o[9]; int x, y, u, v;
+  hold(SIG_BLOCK);
+  if (back) { back = 0; memset(dirty, 1, (size_t)W * H); }
+  for (y = 0; y < H && !away; y++) for (x = 0; x < W; x++) {
+    int top = sh - (H - y) * K;
+    if (!dirty[y * W + x]) continue;
+    dirty[y * W + x] = 0; soften(x, y, o);
+    for (v = 0; v < K; v++) for (u = 0; u < K; u++) if (top + v >= 0 && x * K + u < sw) {
+      uint8_t *d = fb + (size_t)(top + v) * stride + (size_t)(x * K + u) * (bpp / 8);
+      if (bpp == 32) *(uint32_t *)d = o[v * K + u]; else *(uint16_t *)d = (uint16_t)o[v * K + u];
+    }
+  }
+  hold(SIG_UNBLOCK);
+}
+static void touch(size_t at, size_t n) {       /* these dots are new. With -a, they change those up to 2 dots away, too */
+  if (!smooth) { memset(dirty + at / W, 1, (at + n - 1) / W - at / W + 1); return; }
+  while (n) {
+    int x = (int)(at % W), y = (int)(at / W), w = n < (size_t)(W - x) ? (int)n : W - x, j;
+    int l = x > 2 ? x - 2 : 0, r = x + w + 2 < W ? x + w + 2 : W;
+    for (j = y > 2 ? y - 2 : 0; j <= y + 2 && j < H; j++) memset(dirty + j * W + l, 1, (size_t)(r - l));
+    at += (size_t)w; n -= (size_t)w;
+  }
 }
 static void blit(void) {                       /* bottom-aligned, every dot becomes K x K */
   static uint8_t *line; int x, y, i, bytes = bpp / 8;
@@ -139,6 +203,7 @@ static void usage(FILE *out, const char *self) {
     "  -n NAME    Screen name (default Tiny)\n"
     "  -i INCHES  Screen diagonal in inches (5 to 90, default 10.2)\n"
     "  -s STYLE   0 chunky (default), 1 16-bit, 2 fine\n"
+    "  -a         Smooth the edges, if a dot is 2x2 or 3x3 pixels\n"
     "  -b NAME    Building to start with (default automatic)\n"
     "             messe, station, blink, pizza, lounge, hack, rocket, court,\n"
     "             square, hut\n"
@@ -160,11 +225,12 @@ static void usage(FILE *out, const char *self) {
 
 int main(int argc, char **argv) {
   const char *host = NULL, *self = argv[0], *port = "4040", *pos = "-1", *style = "0", *name = "Tiny", *inch = "10.2", *bld = "", *turn = "10", *fps = "12", *dev = "/dev/fb0", *test = NULL;
-  char id[40], nm[80], bd[40]; int o, fd;
+  char id[40], nm[80], bd[40]; int o, fd, aa = 0;
   if (argc > 1 && argv[1][0] != '-') { host = argv[1]; argv[1] = argv[0]; argv++; argc--; } /* server first, then options */
   static const struct option opts[] = {{"help", no_argument, NULL, 'h'}, {0}};
-  while ((o = getopt_long(argc, argv, "hp:s:n:i:b:r:f:d:P:t:", opts, NULL)) != -1) switch (o) {
+  while ((o = getopt_long(argc, argv, "hap:s:n:i:b:r:f:d:P:t:", opts, NULL)) != -1) switch (o) {
     case 'h': usage(stdout, self); return 0;
+    case 'a': aa = 1; break;
     case 'p': pos = optarg; break; case 's': style = optarg; break; case 'n': name = optarg; break; case 'i': inch = optarg; break;
     case 'b': bld = optarg; break; case 'r': turn = optarg; break; case 'f': fps = optarg; break; case 'd': dev = optarg; break; case 'P': port = optarg; break; case 't': test = optarg; break;
     default: usage(stderr, self); return 2; }
@@ -197,7 +263,8 @@ int main(int argc, char **argv) {
     if (nl == 2 && !need(s, h, 10, host, port, id) && !memcmp(h, "TT1\n", 4)) {
       W = h[4] | h[5] << 8; H = h[6] | h[7] << 8; K = h[8] | h[9] << 8;
       if (W > 0 && H > 0 && K > 0 && W <= 4096 && H <= 4096 && K <= 64) {
-        pic = realloc(pic, (size_t)W * H * 2); dirty = realloc(dirty, (size_t)H); memset(pic, 0, (size_t)W * H * 2); memset(dirty, 1, (size_t)H);
+        pic = realloc(pic, (size_t)W * H * 2); dirty = realloc(dirty, (size_t)W * H); memset(pic, 0, (size_t)W * H * 2); memset(dirty, 1, (size_t)W * H);
+        smooth = aa && (K == 2 || K == 3);
         if (tty >= 0) ioctl(tty, KDSETMODE, KD_GRAPHICS);
         while (!need(s, h, 4, host, port, id)) {
           size_t i = 0, at = 0, total = (size_t)W * H;
@@ -209,10 +276,10 @@ int main(int argc, char **argv) {
             size_t n = (size_t)(inbuf[i + 2] | inbuf[i + 3] << 8), k; at += (size_t)(inbuf[i] | inbuf[i + 1] << 8); i += 4;
             if (at + n > total || i + n * 2 > len) break;
             for (k = 0; k < n; k++, i += 2) pic[at + k] = (uint16_t)(inbuf[i] | inbuf[i + 1] << 8);
-            if (n) memset(dirty + at / W, 1, (at + n - 1) / W - at / W + 1);
+            if (n) touch(at, n);
             at += n;
           }
-          blit();
+          if (smooth) blitsmooth(); else blit();
         }
       }
     }

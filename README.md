@@ -106,6 +106,7 @@ The server draws the picture, a tiny program puts the dots on the Linux console.
 Run it on a text console (Ctrl+Alt+F2). Your user has to be in the group "video":
 `sudo usermod -aG video $USER`, then log in again. `-s` is the style (0, 1 or 2),
 `-r` the minutes until the scene changes (default 10, 0 never). F5 quits.
+`-a` smooths the edges and needs about twice the processor time. It works if a dot is 2x2 or 3x3 pixels.
 `./tinytown-i386 --help` lists all options.
 Ctrl+Alt+F1 to F6 still switch between the text consoles. "NO LINK" shows while the server doesn't answer.
 To build `tiny/tinytown-i386` on the server, run `make`. If `cc` can't link a static
