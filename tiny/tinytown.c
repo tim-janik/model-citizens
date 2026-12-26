@@ -103,10 +103,14 @@ static void tell(const char *host, const char *port, const char *id, int ch) { /
   if (write(s, r, strlen(r)) > 0 && read(s, r, sizeof r) < 0) {}
   close(s);
 }
-static void keys(const char *host, const char *port, const char *id) {
-  char c[32]; ssize_t i, n = read(0, c, sizeof c);
-  if (n > 0 && memmem(c, (size_t)n, "\033[[E", 4)) quit = 1; /* F5 on the Linux console */
-  else if (n > 0 && c[0] != 27) for (i = 0; i < n; i++) tell(host, port, id, c[i]); /* 27: Esc, arrows, other F keys */
+static void key(const char *host, const char *port, const char *id) {
+  static int seq; char c;                      /* F5 is Esc [ [ E on the Linux console, arrows are Esc [ A, F6 is Esc [ 1 7 ~ */
+  if (read(0, &c, 1) != 1) return;
+  if (c == 27) seq = 1;
+  else if (seq && seq < 3 && c == '[') seq++;
+  else if (seq < 2) { seq = 0; tell(host, port, id, c); }
+  else if (seq == 3 && c == 'E') quit = 1;
+  else if (c >= '@') seq = 0;
 }
 static int need(int s, uint8_t *p, size_t n, const char *host, const char *port, const char *id) {
   static time_t beat;
@@ -116,7 +120,7 @@ static int need(int s, uint8_t *p, size_t n, const char *host, const char *port,
     int r = poll(f, tset ? 2 : 1, 8000);
     if (r == 0) return -1;
     if (r < 0) { if (errno == EINTR) continue; return -1; }
-    if (tset && f[1].revents & POLLIN) keys(host, port, id);
+    if (tset && f[1].revents & POLLIN) key(host, port, id);
     if (f[0].revents) { ssize_t k = read(s, p, n); if (k <= 0) return -1; p += k; n -= (size_t)k; }
   }
   return quit ? -1 : 0;
