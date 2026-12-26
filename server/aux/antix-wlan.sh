@@ -18,7 +18,7 @@ cat >$service/run <<'RUN'
 # Made by antix-wlan.sh. If the WLAN fails once at boot, connman doesn't try again.
 while sleep 30; do
   for id in /var/lib/connman/wifi_*; do
-    [[ $(cat /sys/class/net/wlan0/carrier) = 1 ]] || timeout 60 connmanctl connect "${id##*/}"
+    grep -q 1 /sys/class/net/*/wireless/../carrier || timeout 60 connmanctl connect "${id##*/}"
   done
 done >/dev/null 2>&1
 RUN
