@@ -103,6 +103,11 @@ static void tell(const char *host, const char *port, const char *id, int ch) { /
   if (write(s, r, strlen(r)) > 0 && read(s, r, sizeof r) < 0) {}
   close(s);
 }
+static void keys(const char *host, const char *port, const char *id) {
+  char c[32]; ssize_t i, n = read(0, c, sizeof c);
+  if (n > 0 && memmem(c, (size_t)n, "\033[[E", 4)) quit = 1; /* F5 on the Linux console */
+  else if (n > 0 && c[0] != 27) for (i = 0; i < n; i++) tell(host, port, id, c[i]); /* 27: Esc, arrows, other F keys */
+}
 static int need(int s, uint8_t *p, size_t n, const char *host, const char *port, const char *id) {
   static time_t beat;
   while (n && !quit) {
@@ -111,7 +116,7 @@ static int need(int s, uint8_t *p, size_t n, const char *host, const char *port,
     int r = poll(f, tset ? 2 : 1, 8000);
     if (r == 0) return -1;
     if (r < 0) { if (errno == EINTR) continue; return -1; }
-    if (tset && f[1].revents & POLLIN) { char c; if (read(0, &c, 1) == 1) { if (c == 27) quit = 1; else tell(host, port, id, c); } }
+    if (tset && f[1].revents & POLLIN) keys(host, port, id);
     if (f[0].revents) { ssize_t k = read(s, p, n); if (k <= 0) return -1; p += k; n -= (size_t)k; }
   }
   return quit ? -1 : 0;
@@ -142,7 +147,7 @@ static void usage(FILE *out, const char *self) {
     "  -h, --help Show this help and exit\n"
     "\n"
     "Keys: D ducks, T talk, P pizza, L launch, J jump, S snowstorm. Letters\n"
-    "and digits light up the tower windows. Esc or Ctrl+C quits.\n"
+    "and digits light up the tower windows. F5 or Ctrl+C quits.\n"
     "\n"
     "Examples:\n"
     "  %s 192.168.1.10 -p -2 -n S10 -i 10.2 -b station\n"

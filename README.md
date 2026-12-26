@@ -74,7 +74,7 @@ the longest time. It appears in the next gap between two trains. The buildings:
 | `kids` `lounge` `hack` | kids space with ball pit, Congress Lounge, hackspace |
 | `rocket` `square` `hut` | rocket house, town square, hut and lake |
 
-F2 shows frames per second. F9 opens the settings, and F9 there moves back in.
+F2 shows frames per second. F9 opens the settings, and F9 there moves back in. F5 reloads.
 
 ### Start by itself after boot (antiX)
 
@@ -105,7 +105,7 @@ The server draws the picture, a tiny program puts the dots on the Linux console.
 
 Run it on a text console (Ctrl+Alt+F2). Your user has to be in the group "video":
 `sudo usermod -aG video $USER`, then log in again. `-s` is the style (0, 1 or 2),
-`-r` the minutes until the scene changes (default 10, 0 never). Esc quits.
+`-r` the minutes until the scene changes (default 10, 0 never). F5 quits.
 `./tinytown-i386 --help` lists all options.
 Ctrl+Alt+F1 to F6 still switch between the text consoles. "NO LINK" shows while the server doesn't answer.
 To build `tiny/tinytown-i386` on the server, run `make`. If `cc` can't link a static
@@ -121,7 +121,7 @@ are those of tinytown. Run it as the user who shall show the town, then reboot:
     wget http://SERVER:4040/antix-tinytown.sh
     sudo bash antix-tinytown.sh SERVER -p -3 -s 0 -n S10 -i 10.2
 
-Each start downloads tinytown from the server again. After a crash or Esc it starts again, too.
+Each start downloads tinytown from the server again. After a crash or F5 it starts again, too.
 "NO LINK" shows until the server answers. Ctrl+Alt+F2 to F6 are for logging in as usual.
 To change the position or the other options, edit `~/tinytown-start` and reboot. To get the desktop back:
 
