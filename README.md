@@ -86,8 +86,10 @@ which comes with antiX, and Chromium or Helium. Run it as the user who shall sho
     sudo bash antix-kiosk.sh "http://SERVER:4040/?pos=-1&look=2&name=X61&inch=12.1"
 
 Nothing protects the download, so read the script first if you don't trust the network.
-Then reboot. For another browser, add its command or full path at the end. Run it again to change the address.
-The screen saver and the power saving of the screen are off. The screen says "NO LINK" until the server answers.
+Then reboot. For another browser, add its command or full path at the end.
+To change the position or the address, edit `~/model-citizens-kiosk` and reboot.
+The screen saver, the screen lock (`LOCK_SCREEN` in `/etc/default/acpi-support`) and the power saving of the
+screen are off. The screen says "NO LINK" until the server answers.
 Messages of the browser are in `~/.cache/model-citizens.log`.
 A closed browser starts again. Ctrl+Alt+F2 opens a text console. To get the desktop back:
 `sudo sed -i '/^# model-citizens begin/,/^# model-citizens end/d' /etc/slimski.local.conf`

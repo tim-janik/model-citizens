@@ -6,10 +6,11 @@ die() { echo "antix-kiosk.sh: $*" >&2; exit 1; }
 
 url=${1:-} user=${SUDO_USER:-}
 conf=/etc/slimski.local.conf
-kiosk=/usr/local/bin/model-citizens-kiosk nolink=/usr/local/share/model-citizens-nolink.html
+nolink=/usr/local/share/model-citizens-nolink.html
 
 [[ $url =~ ^http://[^#]*[?\&]pos= ]] || die "need the address with pos=, in quotes, like 'http://SERVER:4040/?pos=-1&look=2'"
 [[ $EUID = 0 && -n $user && $user != root ]] || die "run this with sudo, as the user who shall show the town"
+kiosk=$(getent passwd "$user" | cut -d: -f6)/model-citizens-kiosk
 [[ -f $conf ]] || die "no $conf, this needs the login manager slimski"
 command -v xset >/dev/null || die "xset is missing, try: apt install x11-xserver-utils"
 browser=$(command -v "${2:-chromium}" || command -v "${2:-helium}") || die "no browser found, try: apt install chromium"
@@ -38,17 +39,18 @@ connect();
 NOLINK
 chmod 644 $nolink
 
-# xset turns off the screen saver and power saving. It fails and ends the loop when the X server is gone.
+# xset turns off the screen saver and power saving. The zeros keep it off when antiX turns it on again after
+# the lid was closed. xset fails and ends the loop when the X server is gone.
 # A new profile avoids questions after a power cut.
-cat >$kiosk <<KIOSK
+install -T -o "$user" /dev/stdin "$kiosk" <<KIOSK
 #!/bin/bash
-# Made by antix-kiosk.sh
-url=$(printf %q "$url")
+# Made by antix-kiosk.sh. The number after pos= is the position.
+url=${url@Q}
 browser=$(printf %q "$browser")
 profile=~/.cache/model-citizens
 mkdir -p ~/.cache
 exec >~/.cache/model-citizens.log 2>&1
-while xset s off -dpms; do
+while xset s off dpms 0 0 0 -dpms; do
   # Without a window manager, Chromium needs the size. It makes a window of exactly the screen size smaller.
   read -r w h < <(xrandr | sed -n 's/.* current \([0-9]*\) x \([0-9]*\),.*/\1 \2/p')
   rm -rf "\$profile"
@@ -57,7 +59,9 @@ while xset s off -dpms; do
   sleep 2
 done
 KIOSK
-chmod 755 $kiosk
+
+# Closing the lid would lock the screen
+[[ ! -f /etc/default/acpi-support ]] || sed -i 's/^LOCK_SCREEN=.*/LOCK_SCREEN=false/' /etc/default/acpi-support
 
 # slimski uses the last line of each kind
 sed -i '/^# model-citizens begin/,/^# model-citizens end/d' $conf
