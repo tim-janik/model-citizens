@@ -13,6 +13,33 @@ See [SPEC.md](SPEC.md) for the design specification, protocols and development c
 It prints the addresses to open. Nothing else needs installing. Options: `--port 4040`, `--host 0.0.0.0`,
 `--hold 45` (seconds that a machine which drops out keeps its place).
 
+### All in one after boot (antiX with runit)
+
+This starts the server and the full screen browser after boot, in 3D by default. It also makes a network for
+the tinytown satellites on eth0: the server is 10.40.40.1 there and gives out addresses with DHCP. The WLAN
+stays as it is, so connect it first. Unplug eth0, or other machines there get addresses from this one. Run it as
+the user who shall show the town, reboot, and only then plug in the satellites:
+
+    make
+    sudo bash server/aux/antix-server.sh 'pos=0&look=4&name=X220t&inch=12.5'
+
+`make` needs `cc` for 32-bit programs, Zig or `uv`. Instead, you can copy `web/three.min.js` and
+`tiny/tinytown-i386` from another machine. Set up the satellites with 10.40.40.1 as `SERVER`, see below.
+More than one needs a network switch. They can't reach the WLAN or the internet through the server.
+A satellite that also uses its own WLAN needs this once, or it loses the internet while the cable is in:
+
+    wget http://SERVER:4040/antix-wlan.sh
+    sudo bash antix-wlan.sh
+
+It also tries a lost WLAN again every 30 seconds. The server gets this with `antix-server.sh`.
+The log is `/var/log/model-citizens.log`. After an update: `sudo sv restart model-citizens`. To undo it:
+
+    sudo rm /etc/service/model-citizens*
+    sudo sed -i '/^OPTS="${OPTS:-} -I eth0"$/d' /etc/default/connman
+    sudo sed -i '/^denyinterfaces eth0$/d' /etc/dhcpcd.conf
+
+Then get the desktop back as described for `antix-kiosk.sh` below, and reboot.
+
 ## Join with a browser (about 2 GB or more)
 
 Open `http://SERVER:4040/`, pick a position, a drawing style and the screen size, then "Move in".
@@ -130,6 +157,8 @@ There is no password. Anyone who can reach the port can join, and press D. Don't
 
 `server.js` row of machines, people, train. `web/sim.js` motion shared by server and screens. `web/art.js` all 2D drawing.
 `web/art3d.js` 3D. `web/client.js` the page. `tiny/` the route for old machines.
-`server/aux/antix-kiosk.sh` makes antiX start the browser after boot, `server/aux/antix-tinytown.sh` tinytown.
+`server/aux/antix-kiosk.sh` makes antiX start the browser after boot, `server/aux/antix-tinytown.sh` tinytown,
+`server/aux/antix-server.sh` the server, a network for the satellites and the browser. `server/aux/antix-wlan.sh`
+keeps the WLAN as the main connection.
 `web/three.min.js` is three.js r160 (MIT licence, (c) three.js authors).
 `make -B vendor` downloads it again with curl and verifies its SHA-256 checksum.

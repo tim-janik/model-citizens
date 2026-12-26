@@ -26,6 +26,8 @@ The code is the reference for exact behaviour. This file holds what the code doe
 | `tiny/feed.js`, `tiny/tinytown.c` | server-side drawing for 32-bit machines, and the framebuffer client |
 | `server/aux/antix-kiosk.sh` | sets up antiX to start the browser after boot |
 | `server/aux/antix-tinytown.sh` | sets up antiX to start tinytown on tty1 after boot |
+| `server/aux/antix-server.sh` | sets up antiX to start the server, DHCP on eth0 and the browser after boot |
+| `server/aux/antix-wlan.sh` | keeps the WLAN of antiX as the main connection next to the town's eth0 |
 
 `web/art.js` and `web/art3d.js` are source, edit them directly. The server loads `art.js` at start: restart it after a change. Open pages reload themselves when they reconnect and `version()` in the server differs from the one in their `<html data-v>`.
 
