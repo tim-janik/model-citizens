@@ -121,7 +121,7 @@ are those of tinytown. Run it as the user who shall show the town, then reboot:
 
 Each start downloads tinytown from the server again. After a crash or Esc it starts again, too.
 "NO LINK" shows until the server answers. Ctrl+Alt+F2 to F6 are for logging in as usual.
-Run it again to change the options. To get the desktop back:
+To change the position or the other options, edit `~/tinytown-start` and reboot. To get the desktop back:
 
     sudo rm /etc/profile.d/tinytown.sh
     sudo sed -i '/tty1/s/ --autologin [^ ]*//' /etc/sv/getty-tty1/run   # /etc/inittab with sysvinit

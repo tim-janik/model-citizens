@@ -5,10 +5,11 @@ set -euo pipefail
 die() { echo "antix-tinytown.sh: $*" >&2; exit 1; }
 
 server=${1:-} user=${SUDO_USER:-}
-start=/usr/local/bin/tinytown-start profile=/etc/profile.d/tinytown.sh
+profile=/etc/profile.d/tinytown.sh
 
 [[ $server =~ ^[[:alnum:]][[:alnum:].-]*$ ]] || die "need the server first, like: 192.168.1.10 -p -3 -s 0 -n S10 -i 10.2"
 [[ $EUID = 0 && -n $user && $user != root ]] || die "run this with sudo, as the user who shall show the town"
+start=$(getent passwd "$user" | cut -d: -f6)/tinytown-start
 command -v wget >/dev/null || die "wget is missing, try: apt install wget"
 
 # Log in on tty1 only. runit starts gettys from /etc/sv, sysvinit from /etc/inittab.
@@ -23,9 +24,9 @@ done
 # tinytown needs the framebuffer
 usermod -aG video "$user"
 
-cat >$start <<START
+install -T -o "$user" /dev/stdin "$start" <<START
 #!/bin/bash
-# Made by antix-tinytown.sh
+# Made by antix-tinytown.sh. The number after -p is the position.
 bin=~/.cache/tinytown-i386
 mkdir -p ~/.cache
 while :; do
@@ -38,11 +39,10 @@ while :; do
   sleep 2
 done
 START
-chmod 755 $start
 
 cat >$profile <<PROFILE
 # Made by antix-tinytown.sh
-[ "\$(tty)" != /dev/tty1 ] || exec $start
+[ "\$(tty)" != /dev/tty1 ] || exec ~/tinytown-start
 PROFILE
 
 # The login managers of antiX only start if this names them
