@@ -605,7 +605,10 @@ BLD.kids={n:'Kids space',w:178,st(p,S,H){const T=Math.min(H-31,92);
  fa(p,S,H,c){for(const k of karts(c.t).reverse())person(p,ALL[k.c],k.c,k.x,k.y,k.ph,k.d,false)}};
 
 // ---- waffle bakery: a market hut where visitors bake pancakes and waffles themselves
-function waffle(p,x,y,r){p.ell(x,y,r,r,'#8a5a34');p.ell(x,y,r*.9,r*.9,'#e9a84a');const n=p.t===0?2:3;for(let i=-n;i<=n;i++){const a=i*r*.9/(n+.6),l=Math.sqrt(Math.max(0,(r*.9)**2-a*a));p.rect(x+a-.6,y-l,1.2,2*l,'#b9752c');p.rect(x-l,y+a-.6,2*l,1.2,'#b9752c')}}
+// In a hand there is only room for a few bars, as in 3D. Everything snaps to whole dots, so the bars stay evenly spaced
+function waffle(p,x,y,r){const big=r>8,n=big?p.t===0?2:3:p.t===0?0:1,s=p.s,dots=v=>p.aa?v:Math.round(v*s)/s,rad=v=>p.aa?v:dots(v)+.35/s,mid=v=>p.aa?v:Math.floor(v)+.5;
+ const q=p.at(mid(p.X(x)),mid(p.Y(y)),s),R=p.aa||!n?rad(r*.9):Math.min(rad(r*.9),rad(r)-1/s),w=Math.max(dots(big?1.2:.8),p.aa?0:1/s);q.ell(0,0,rad(r),rad(r),'#8a5a34');q.ell(0,0,R,R,'#e9a84a');
+ for(let i=-n;i<=n;i++){const a=dots(i*R/(n+.6)),l=Math.sqrt(Math.max(0,R*R-a*a));q.rect(a-w/2,-l,w,2*l,'#b9752c');q.rect(-l,a-w/2,2*l,w,'#b9752c')}}
 const heart=(p,x,y,k,c)=>p.poly([[x,y-k],[x-k*1.2,y+k*.4],[x-k*.6,y+k],[x,y+k*.5],[x+k*.6,y+k],[x+k*1.2,y+k*.4]],c);
 const HOTPAN=[[-22,0],[14,1.3],[56,2.4]];
 BLD.waffle={n:'Waffle bakery',w:164,waffle:1,st(p,S,H){const e=Math.min(H-33,84),D='#5a3a26',r=clamp((H-e+2)/2-5,12,22);
@@ -810,7 +813,7 @@ function drawView(v,g,c){const S=v.S,[W,H]=S.px,t=c.t,p=new Pen(g,S.tier).at(0,M
  const ws=(c.walkers||[]).filter(w=>w.x-S.x0>-45&&w.x-S.x0<S.w+45).sort((a,b)=>b.foot-a.foot);
  for(const w of ws){const x=w.x-S.x0;person(p,ALL[w.c],w.c,x,w.foot,w.ph,w.d,w.still,{hop:w.hop,sit:w.sit});
   if(c.angels&&ALL[w.c].hat!=='halo')hoop(p,x,w.foot+(w.hop||0)+(ALL[w.c].kid?.78:1)*(HATH[ALL[w.c].hat]||27.5),5,1.7,p.t===0?1.8:1.2,'#ffd23f');
-  if(w.eat)snack(p,w.eat,x+w.d*4.6,w.foot+(w.hop||0)+(ALL[w.c].kid?.78:1)*(11+5*clamp(.5+2*Math.sin(t*1.6+w.c))),w.d);
+  if(w.eat)snack(p,w.eat,Math.round(p.X(x))/p.s+w.d*4.6,w.foot+(w.hop||0)+(ALL[w.c].kid?.78:1)*(11+5*clamp(.5+2*Math.sin(t*1.6+w.c))),w.d);
   if(w.ask){bubble(p,x,w.foot+32,w.ask,ASKC[w.ask])}}
  for(const m of v.mt)g.drawImage(m.c2,m.x,0);
  for(const b of v.b)if(b.d.fa)b.d.fa(p.at(Math.round(p.X(b.x)),p.oy,S.s),S,S.H,c);
